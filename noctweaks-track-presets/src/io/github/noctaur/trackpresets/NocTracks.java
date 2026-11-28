@@ -46,14 +46,29 @@ public final class NocTracks {
          String what = tracks.size() == 1 ? "Track" : tracks.size() + " Tracks";
          String base = clean(name(tracks.get(0)));
          File existing = new File(folder(), base + EXT);
+         int fx = fxCount(tracks);
          if (existing.isFile()) {
             // Same name already saved: replace it, or keep both by numbering the new one.
             dKW save = menu.Hnt("Save " + what + " as Track Preset");
-            save.cfM("Replace \"" + base + "\"", () -> save(tracks, base));
             String variant = variant(base);
-            save.cfM("Save as New Variant \"" + variant + "\"", () -> save(tracks, variant));
+            if (fx > 0) {
+               // Sends to FX tracks: save them (and the FX tracks) or leave them out
+               String with = " with FX Sends (" + fx + " FX track" + (fx == 1 ? "" : "s") + ")";
+               save.cfM("Replace \"" + base + "\"" + with, () -> save(tracks, base, true));
+               save.cfM("Replace \"" + base + "\" without FX Sends", () -> save(tracks, base, false));
+               save.ELS();
+               save.cfM("Save as New Variant \"" + variant + "\"" + with, () -> save(tracks, variant, true));
+               save.cfM("Save as New Variant \"" + variant + "\" without FX Sends", () -> save(tracks, variant, false));
+            } else {
+               save.cfM("Replace \"" + base + "\"", () -> save(tracks, base, false));
+               save.cfM("Save as New Variant \"" + variant + "\"", () -> save(tracks, variant, false));
+            }
+         } else if (fx > 0) {
+            dKW save = menu.Hnt("Save " + what + " as Track Preset");
+            save.cfM("With FX Sends (" + fx + " FX track" + (fx == 1 ? "" : "s") + ")", () -> save(tracks, base, true));
+            save.cfM("Without FX Sends", () -> save(tracks, base, false));
          } else {
-            menu.cfM("Save " + what + " as Track Preset", () -> save(tracks, base));
+            menu.cfM("Save " + what + " as Track Preset", () -> save(tracks, base, false));
          }
 
          Object after = tracks.get(tracks.size() - 1);
@@ -152,6 +167,9 @@ public final class NocTracks {
          if (!p.contains("track presets/") || p.contains("/.previous/")) {
             return result;   // not a track preset: a project dropped as usual
          }
+         if (document instanceof g2L presetDoc) {
+            PRESET_DOCS.add(presetDoc);
+         }
          if (!(result instanceof ruS root)) {
             TrackPresets.log("Track presets: dropped " + p + " gave " + kind(result) + ", left as is", null);
             return result;
@@ -169,6 +187,29 @@ public final class NocTracks {
       return result;
    }
 
+   /** Track preset projects loaded for a drop (so their FX tracks come along when their tracks go in). */
+   private static final java.util.Set<Object> PRESET_DOCS = java.util.Collections.newSetFromMap(
+      java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>()));
+
+   /**
+    * Hook as a dropped project's tracks go in (DPq.cfM(IG1, oRV), at its first step): if they're a track preset's,
+    * its FX tracks they send to follow, as new FX tracks, once the tracks are in.
+    */
+   static void dropping(List<?> tracks, ruS into) {
+      try {
+         if (tracks == null || tracks.isEmpty() || into == null) {
+            return;
+         }
+         Object d = ((WSA) tracks.get(0)).apV();
+         if (!(d instanceof g2L preset) || !PRESET_DOCS.contains(preset)) {
+            return;   // not a track preset
+         }
+         SendFx.bring(new ArrayList<Object>(tracks), preset, into, SendFx.snapshot(SendFx.tracks(into)), "dropped preset");
+      } catch (Throwable t) {
+         TrackPresets.log("Track presets: FX tracks for a drop", t);
+      }
+   }
+
    /** "0" when this dropped file is a track preset holding one track (so only that track is added), else null. */
    static String dropIndex(g2L doc, z2y file) {
       File f = file.cfM();
@@ -176,6 +217,7 @@ public final class NocTracks {
       if (!p.contains("track presets/") || p.contains("/.previous/")) {
          return null;   // a project: dropped as a group, as usual
       }
+      PRESET_DOCS.add(doc);
       ruS root = doc.spd();
       int n = root == null ? 0 : root.ugU();   // top-level tracks
       if (n != 1) {
@@ -319,7 +361,19 @@ public final class NocTracks {
 
    // ------------------------------------------------------------------ save
 
-   static void save(List<Object> tracks, String base) {
+   /** How many FX tracks the tracks send to (following FX tracks that send on); 0 if none or unknown. */
+   static int fxCount(List<Object> tracks) {
+      try {
+         g2L src = document(tracks.get(0));
+         return src == null ? 0 : SendFx.needed(SendFx.channels(SendFx.walk(tracks)), src.spd()).size();
+      } catch (Throwable t) {
+         TrackPresets.log("Track presets: could not look at the sends", t);
+         return 0;
+      }
+   }
+
+   /** Saves the tracks as a preset; with sends, the FX tracks they send to go in it too, with the send levels. */
+   static void save(List<Object> tracks, String base, boolean withSends) {
       try {
          Object first = tracks.get(0);
          g2L src = document(first);
@@ -350,6 +404,9 @@ public final class NocTracks {
          }
          final File target = out;
          final boolean[] written = {false};
+         // the FX tracks the saved tracks send to (and those they send to): saved with them
+         final List<xJo> srcChannels = SendFx.channels(SendFx.walk(tracks));
+         final List<xJo> fx = withSends ? SendFx.needed(srcChannels, src.spd()) : new ArrayList<>();
          Runnable write = () -> {
             synchronized (written) {
                if (written[0]) {
@@ -370,24 +427,58 @@ public final class NocTracks {
                TrackPresets.log("Track presets: writing " + target + " failed", t);
             }
          };
-         // Copying can finish later (plug-in states come from the audio engine): write when it's done.
+         // Then the FX tracks, with the copies' sends set as the originals' (Bitwig's paste makes new sends at
+         // its defaults), then write.
+         final java.util.concurrent.atomic.AtomicBoolean staged = new java.util.concurrent.atomic.AtomicBoolean();
+         Runnable withFx = () -> {
+            if (!staged.compareAndSet(false, true)) {
+               return;
+            }
+            if (fx.isEmpty()) {
+               write.run();
+               return;
+            }
+            try {
+               ruS proot = doc.spd();
+               java.util.Set<Object> before = SendFx.snapshot(SendFx.fxTracks(proot));
+               proot.MRY(new ArrayList<Object>(fx), proot.zpW(), true, null);
+               SendFx.when(() -> SendFx.added(SendFx.fxTracks(proot), before).size() >= fx.size(), () -> {
+                  List<xJo> newFx = SendFx.added(SendFx.fxTracks(proot), before);
+                  List<xJo> from = new ArrayList<>(srcChannels);
+                  from.addAll(fx);
+                  List<xJo> to = SendFx.channels(SendFx.walk(SendFx.tracks(proot)));
+                  to.addAll(newFx);
+                  int n = SendFx.copySends(from, to, fx, newFx);
+                  TrackPresets.log("Track presets: saving " + fx.size() + " FX track(s) with " + base + ", " + n + " send(s)"
+                     + (from.size() == to.size() ? "" : " (" + from.size() + " channels, " + to.size() + " copied)"), null);
+                  write.run();
+               }, () -> {
+                  TrackPresets.log("Track presets: the FX tracks didn't copy; saving " + base + " without them", null);
+                  write.run();
+               }, 5000);
+            } catch (Throwable t) {
+               TrackPresets.log("Track presets: could not add the FX tracks", t);
+               write.run();
+            }
+         };
+         // Copying can finish later (plug-in states come from the audio engine): go on when it's done.
          doc.spd().cfM(new ArrayList<Object>(tracks), 0, true, new oRV() {
             @Override
             public void cfM(Object result) {
-               Fq.MRY(write);
+               Fq.MRY(withFx);
             }
 
             @Override
             public void cfM(Exception e) {
                TrackPresets.log("Track presets: copying the track failed", e);
-               Fq.MRY(write);
+               Fq.MRY(withFx);
             }
          }, null);
          // In case the copy never reports back.
          new java.util.Timer(true).schedule(new java.util.TimerTask() {
             @Override
             public void run() {
-               Fq.cfM(write);
+               Fq.cfM(withFx);
             }
          }, 8000);
       } catch (Throwable t) {
@@ -530,8 +621,10 @@ public final class NocTracks {
          } catch (Throwable ignored) {
             // nested track (inside a group): add at the end of the project
          }
+         java.util.Set<Object> already = SendFx.snapshot(SendFx.tracks(into));
          into.FzB(tracks, at, true, null);
          TrackPresets.log("Track presets: inserted " + tracks.size() + " track(s) from " + file.getName() + " at " + at, null);
+         SendFx.bring(tracks, preset, into, already, file.getName());   // and the FX tracks they send to
       } catch (Throwable t) {
          TrackPresets.log("Track presets: insert failed", t);
       }
