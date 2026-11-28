@@ -24,6 +24,10 @@ Part of **NocTweaks** by noctaur. Save whole tracks as presets and add them back
 
   ![Replacing a track preset or saving a new variant](images/tp-replace-variant.gif)
 
+- **FX sends, if you want them.** When the track sends to FX tracks, saving offers *With FX Sends* or
+  *Without FX Sends*. With them, the FX tracks it sends to go in the preset too, with the send levels, and
+  adding the preset adds them as new FX tracks (it never reuses or changes the project's own FX tracks).
+
 - **Track presets in the new track browser:** press *+* under the tracks and the browser that opens has the
   Tracks button too. Pick a preset and press OK (or double-click it), and the preset's tracks are added in place
   of the new, empty track. Devices work there as usual. Switch it off from the browser's right-click menu

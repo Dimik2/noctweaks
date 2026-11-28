@@ -46,14 +46,29 @@ public final class NocTracks {
          String what = tracks.size() == 1 ? "Track" : tracks.size() + " Tracks";
          String base = clean(name(tracks.get(0)));
          File existing = new File(folder(), base + EXT);
+         int fx = fxCount(tracks);
          if (existing.isFile()) {
             // Same name already saved: replace it, or keep both by numbering the new one.
             dKW save = menu.Hnt("Save " + what + " as Track Preset");
-            save.cfM("Replace \"" + base + "\"", () -> save(tracks, base));
             String variant = variant(base);
-            save.cfM("Save as New Variant \"" + variant + "\"", () -> save(tracks, variant));
+            if (fx > 0) {
+               // Sends to FX tracks: save them (and the FX tracks) or leave them out
+               String with = " with FX Sends (" + fx + " FX track" + (fx == 1 ? "" : "s") + ")";
+               save.cfM("Replace \"" + base + "\"" + with, () -> save(tracks, base, true));
+               save.cfM("Replace \"" + base + "\" without FX Sends", () -> save(tracks, base, false));
+               save.ELS();
+               save.cfM("Save as New Variant \"" + variant + "\"" + with, () -> save(tracks, variant, true));
+               save.cfM("Save as New Variant \"" + variant + "\" without FX Sends", () -> save(tracks, variant, false));
+            } else {
+               save.cfM("Replace \"" + base + "\"", () -> save(tracks, base, false));
+               save.cfM("Save as New Variant \"" + variant + "\"", () -> save(tracks, variant, false));
+            }
+         } else if (fx > 0) {
+            dKW save = menu.Hnt("Save " + what + " as Track Preset");
+            save.cfM("With FX Sends (" + fx + " FX track" + (fx == 1 ? "" : "s") + ")", () -> save(tracks, base, true));
+            save.cfM("Without FX Sends", () -> save(tracks, base, false));
          } else {
-            menu.cfM("Save " + what + " as Track Preset", () -> save(tracks, base));
+            menu.cfM("Save " + what + " as Track Preset", () -> save(tracks, base, false));
          }
 
          Object after = tracks.get(tracks.size() - 1);
@@ -346,7 +361,19 @@ public final class NocTracks {
 
    // ------------------------------------------------------------------ save
 
-   static void save(List<Object> tracks, String base) {
+   /** How many FX tracks the tracks send to (following FX tracks that send on); 0 if none or unknown. */
+   static int fxCount(List<Object> tracks) {
+      try {
+         g2L src = document(tracks.get(0));
+         return src == null ? 0 : SendFx.needed(SendFx.channels(SendFx.walk(tracks)), src.spd()).size();
+      } catch (Throwable t) {
+         TrackPresets.log("Track presets: could not look at the sends", t);
+         return 0;
+      }
+   }
+
+   /** Saves the tracks as a preset; with sends, the FX tracks they send to go in it too, with the send levels. */
+   static void save(List<Object> tracks, String base, boolean withSends) {
       try {
          Object first = tracks.get(0);
          g2L src = document(first);
@@ -379,7 +406,7 @@ public final class NocTracks {
          final boolean[] written = {false};
          // the FX tracks the saved tracks send to (and those they send to): saved with them
          final List<xJo> srcChannels = SendFx.channels(SendFx.walk(tracks));
-         final List<xJo> fx = SendFx.needed(srcChannels, src.spd());
+         final List<xJo> fx = withSends ? SendFx.needed(srcChannels, src.spd()) : new ArrayList<>();
          Runnable write = () -> {
             synchronized (written) {
                if (written[0]) {
