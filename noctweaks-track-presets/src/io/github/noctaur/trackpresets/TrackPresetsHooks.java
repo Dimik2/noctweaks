@@ -9,6 +9,8 @@ import bml.api.This;
 import com.bitwig.flt.document.core.master.IbI;                          // what a dropped browser item is added to
 import com.bitwig.flt.document.core.master.zwV;                         // what a dropped browser item becomes
 import com.bitwig.flt.document.core.master.g2L;                          // a loaded project (a dropped preset)
+import com.bitwig.flt.document.core.master.IG1;                          // the tracks a drop adds
+import com.bitwig.flt.document.core.master.ruS;                          // a list of tracks (project or group)
 import com.bitwig.flt.document.core.master.cen;                          // Bitwig loading files into a place
 import com.bitwig.base.io.z2y;                                          // a library file (path + sub-item)
 
@@ -357,5 +359,34 @@ public final class TrackPresetsHooks {
          TrackPresets.log("drop", t);
       }
       return result;
+   }
+
+   // ------------------------------------------------------------------ a dropped preset's FX tracks
+
+   /** DPq.cfM(IG1, oRV): a dropped project's tracks are about to go in. */
+   @Hook(target = DPq.class, method = "cfM(Lcom/bitwig/flt/document/core/master/IG1;Lcom/bitwig/base/async/oRV;)V",
+         at = At.ENTRY, id = "drop-insert-args")
+   public static void dropInsertArgs(@Arg(0) IG1 tracks) {
+      DROP_INSERT.set(tracks);
+   }
+
+   private static final ThreadLocal<IG1> DROP_INSERT = new ThreadLocal<>();
+
+   /** Its first step asks the list they go into for its project: that list is where to look for them after. */
+   @Hook(target = DPq.class, method = "cfM(Lcom/bitwig/flt/document/core/master/IG1;Lcom/bitwig/base/async/oRV;)V",
+         at = At.REPLACE_CALL, callOwner = ruS.class, call = "cc_()Lcom/bitwig/flt/document/core/master/g2L;",
+         id = "drop-insert-into")
+   public static g2L dropInsertInto(ruS into) {
+      g2L project = into.cc_();
+      IG1 tracks = DROP_INSERT.get();
+      DROP_INSERT.remove();
+      try {
+         if (tracks != null) {
+            NocTracks.dropping(tracks.FzB(), into);
+         }
+      } catch (Throwable t) {
+         TrackPresets.log("Track presets: drop insert", t);
+      }
+      return project;
    }
 }
