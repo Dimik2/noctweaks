@@ -17,9 +17,8 @@ cat > ffmpeg-licence/SOURCE.txt <<TXT
 This mod's zip includes ffmpeg 6.0, unchanged, as static builds from
 $URL
 (the ffmpeg-static project, github.com/eugeneware/ffmpeg-static): $1. FFmpeg is free software under the GNU GPL
-(see LICENSE here, and README* for how each build was made). Its source code:
-https://github.com/noctaur-dev/noctweaks/releases/tag/third-party-sources (ffmpeg-6.0-source.tar.gz),
-and https://github.com/FFmpeg/FFmpeg/tree/n6.0.
+(see LICENSE here, and README* for how each build was made). Its source code is attached to the mod's release
+on GitHub (ffmpeg-6.0-source.tar.gz), and at https://github.com/FFmpeg/FFmpeg/tree/n6.0.
 TXT
 }
 

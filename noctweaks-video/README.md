@@ -112,10 +112,10 @@ Bitwig installed as a Flatpak isn't supported by Patchbay; on Linux use Bitwig's
 
 The included ffmpeg is FFmpeg 6.0, unchanged: the static builds packaged by
 [ffmpeg-static](https://github.com/eugeneware/ffmpeg-static) (GPL). Its licence is in the zip's `tools` folder, and
-its source code is in the [third-party sources](https://github.com/noctaur-dev/noctweaks/releases/tag/third-party-sources) release (`ffmpeg-6.0-source.tar.gz`) and at
+its source code is attached to each release (`ffmpeg-6.0-source.tar.gz`) and at
 [FFmpeg's n6.0 tag](https://github.com/FFmpeg/FFmpeg/tree/n6.0). To build the zip, `sh fetch-ffmpeg.sh all` puts
 every system's ffmpeg in `package/tools` first. (Older releases also came as zips per computer, some with mpv
-0.41.0; their source is in the same place.)
+0.41.0; its source is attached to those releases too.)
 
 ## Needs
 
