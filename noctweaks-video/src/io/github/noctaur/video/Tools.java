@@ -56,14 +56,35 @@ final class Tools {
     * tools/ffmpeg/ffmpeg(.exe) on first use and made runnable. On a Mac it's also cleared of quarantine and signed
     * ad hoc (Apple silicon runs only signed programs); both best effort.
     */
+   /**
+    * The ffmpeg for this computer, packed: the universal zip has one per system (ffmpeg-<system>.gz), a system's
+    * own zip just ffmpeg.gz. Null when there's none for it (Linux on ARM, say: then an installed one is used).
+    */
+   private static File packedFfmpeg(File tools) {
+      String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
+      boolean arm = arch.contains("aarch64") || arch.contains("arm");
+      String system = WINDOWS ? (arm ? null : "windows") : MAC ? (arm ? "macos-arm" : "macos-intel") : (arm ? null : "linux");
+      if (system != null) {
+         File mine = new File(tools, "ffmpeg-" + system + ".gz");
+         if (mine.isFile()) {
+            return mine;
+         }
+      }
+      File one = new File(tools, "ffmpeg.gz");
+      return one.isFile() ? one : null;
+   }
+
    private static synchronized void unpackFfmpeg(File tools) {
-      File gz = new File(tools, "ffmpeg.gz");
+      File gz = packedFfmpeg(tools);
+      if (gz == null) {
+         return;
+      }
       File exe = new File(new File(tools, "ffmpeg"), WINDOWS ? "ffmpeg.exe" : "ffmpeg");
       if (!gz.isFile() || (exe.isFile() && exe.length() > 0 && exe.lastModified() >= gz.lastModified())) {
          return;
       }
       try {
-         Video.log("Video: unpacking ffmpeg", null);
+         Video.log("Video: unpacking ffmpeg (" + gz.getName() + ")", null);
          exe.getParentFile().mkdirs();
          File part = new File(exe.getParentFile(), exe.getName() + ".part");
          try (java.io.InputStream in = new java.util.zip.GZIPInputStream(new java.io.FileInputStream(gz), 1 << 16);
