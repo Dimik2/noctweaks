@@ -318,6 +318,16 @@ final class SendFx {
       }
       when(() -> added(tracks(into), before).size() >= presetTops.size(), () -> {
          List<zwV> newTops = added(tracks(into), before);
+         // Bitwig can run a drop's insert step twice for one drop: the tracks that arrived get their FX tracks once
+         synchronized (HANDLED) {
+            for (zwV t : newTops) {
+               if (HANDLED.contains(t)) {
+                  TrackPresets.log("Track presets: " + what + ": FX tracks already added for these tracks", null);
+                  return;
+               }
+            }
+            HANDLED.addAll(newTops);
+         }
          g2L dst = document(into);
          ruS root = dst == null ? null : dst.spd();
          if (root == null) {
@@ -341,6 +351,9 @@ final class SendFx {
          }, () -> TrackPresets.log("Track presets: " + what + ": the FX tracks didn't arrive", null), 5000);
       }, () -> TrackPresets.log("Track presets: " + what + ": the tracks didn't arrive, FX tracks not added", null), 8000);
    }
+
+   /** Tracks that already got their preset's FX tracks (weak: they go when the project does). */
+   private static final Set<Object> HANDLED = Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
    static g2L document(SC list) {
       try {
