@@ -64,9 +64,9 @@ workspace's `Mods/` folder and run `python3 BML/tools/build_mod.py <mod id>`; se
 
 ## Licence
 
-[MIT](LICENSE). The Browser mod includes [Lucide](https://lucide.dev) icons (ISC). The Video mod's release zips
-include [mpv](https://mpv.io) (GPL 2 or later) or [ffmpeg](https://ffmpeg.org) (GPL), unchanged; their licences are
-in the zips and their source code is attached to the Video release.
+[MIT](LICENSE). The Browser mod includes [Lucide](https://lucide.dev) icons (ISC). The Video mod's release zip
+includes [ffmpeg](https://ffmpeg.org) (GPL), unchanged (older releases: ffmpeg or [mpv](https://mpv.io), GPL 2 or
+later); the licences are in the zips and the source code is in the [third-party sources](https://github.com/noctaur-dev/noctweaks/releases/tag/third-party-sources) release.
 
 The MIT licence covers NocTweaks' own code and files only. Bitwig Studio's source code is proprietary and
 belongs to Bitwig GmbH: none of it is included here, and nothing here grants any rights to it. These mods and

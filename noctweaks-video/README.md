@@ -4,8 +4,8 @@ Part of **NocTweaks** by noctaur.
 
 **[Download the latest release](https://github.com/noctaur-dev/noctweaks/releases/tag/noctweaks-video-0.1.3)** (0.1.3), then add the zip in Patchbay with *Add Mod…*,
 or install **Video Track** from the [Patchbay Launcher](https://github.com/arius77R/patchbay-launcher)'s Mods
-list. `noctweaks-video-0.1.3.zip` works on every computer; the smaller zips are each for one (see
-[Which zip](#which-zip)).
+list. One zip for every computer: Windows, macOS (Apple silicon and Intel) and Linux, with ffmpeg included (see
+[ffmpeg and mpv](#ffmpeg-and-mpv)).
 
 ▶ [Watch the full showcase](https://github.com/noctaur-dev/noctweaks/blob/main/noctweaks-video/images/vid-showcase.mp4) (2½ minute video)
 
@@ -97,35 +97,25 @@ Right-click a video clip, then **Video**:
 Right-click empty arranger space for **Detach Video to a Window** and **Film Strip** too, and **Forget All
 Videos**.
 
-## Which zip
+## ffmpeg and mpv
 
 The mod needs one free program to decode the pictures and make the WAVs: **ffmpeg** or **mpv**. Either one does
-everything, and every zip comes with one of them, so there's nothing else to install.
+everything. The zip comes with **ffmpeg** for Windows, macOS (Apple silicon and Intel) and Linux; the mod unpacks
+the one for your computer the first time it needs it, so there's nothing else to install.
 
-- **`noctweaks-video-<version>.zip`: every computer.** Windows, macOS (Apple silicon and Intel) and Linux, with
-  ffmpeg for each; the mod unpacks the one for your computer the first time it needs it. The biggest download,
-  and the one the Patchbay Launcher installs.
-- **`…-windows-ffmpeg.zip`, `…-macos-arm-ffmpeg.zip`, `…-macos-intel-ffmpeg.zip`, `…-linux-ffmpeg.zip`:** one
-  computer's ffmpeg only. The smaller downloads.
-- **`…-windows-mpv.zip`, `…-macos-arm-mpv.zip`, `…-macos-intel-mpv.zip`:** with mpv instead, for anyone who'd
-  rather use mpv.
+**mpv instead:** install mpv yourself (from [mpv.io](https://mpv.io/installation/), Homebrew, or your Linux
+distribution; on Linux, [`install-mpv.sh`](linux/install-mpv.sh) installs it with your package manager:
+`sh install-mpv.sh`) and choose it in **Settings > Locations > Video > Decode pictures with**. The mod finds an mpv
+or ffmpeg on the PATH, in Homebrew or in `/usr/bin`. Otherwise ffmpeg comes first and mpv is the fallback.
 
-They all work the same: panel, film strips and the detached window. ffmpeg comes first and mpv is the
-fallback: if you have both (one in the zip, the other installed), ffmpeg decodes the pictures and makes the
-WAVs, unless **Settings > Locations > Video > Decode pictures with** says mpv. An mpv or ffmpeg already on your
-computer (on the PATH, Homebrew, `/usr/bin`) is used too.
+Bitwig installed as a Flatpak isn't supported by Patchbay; on Linux use Bitwig's .deb or .tar.gz.
 
-**Linux:** mpv doesn't publish a Linux build, so there's no mpv zip for Linux; to use your distribution's mpv
-instead, [`install-mpv.sh`](linux/install-mpv.sh) (also attached to the release) installs it with your package
-manager: `sh install-mpv.sh`. Bitwig installed as a Flatpak isn't supported by Patchbay; use Bitwig's .deb or
-.tar.gz.
-
-The programs are unchanged builds: mpv 0.41.0, the official build from
-[mpv's releases](https://github.com/mpv-player/mpv/releases/tag/v0.41.0) (GPL 2 or later), and ffmpeg 6.0, the
-static builds packaged by [ffmpeg-static](https://github.com/eugeneware/ffmpeg-static) (GPL). Their licences are
-in the zip's `tools` folder, and their source code is attached to the release (`mpv-0.41.0-source.tar.gz`,
-`ffmpeg-6.0-source.tar.gz`). To build the zips, `sh fetch-ffmpeg.sh all` (the zip for every computer),
-`sh fetch-ffmpeg.sh <platform>` or `sh fetch-mpv.sh <platform>` puts the programs in `package/tools` first.
+The included ffmpeg is FFmpeg 6.0, unchanged: the static builds packaged by
+[ffmpeg-static](https://github.com/eugeneware/ffmpeg-static) (GPL). Its licence is in the zip's `tools` folder, and
+its source code is in the [third-party sources](https://github.com/noctaur-dev/noctweaks/releases/tag/third-party-sources) release (`ffmpeg-6.0-source.tar.gz`) and at
+[FFmpeg's n6.0 tag](https://github.com/FFmpeg/FFmpeg/tree/n6.0). To build the zip, `sh fetch-ffmpeg.sh all` puts
+every system's ffmpeg in `package/tools` first. (Older releases also came as zips per computer, some with mpv
+0.41.0; their source is in the same place.)
 
 ## Needs
 
@@ -159,5 +149,5 @@ Built against Bitwig 6.1.4, so Patchbay runs it on 6.0 to 6.1.7 on Windows, macO
 
 Not currently tested on macOS or Linux. In theory it should work: the Linux zip comes with ffmpeg, so nothing
 else is needed, or you can install mpv from your package manager with [`install-mpv.sh`](linux/install-mpv.sh)
-(see [Which zip](#which-zip) above). The mod finds an installed mpv or ffmpeg in /usr/bin or
+(see [ffmpeg and mpv](#ffmpeg-and-mpv) above). The mod finds an installed mpv or ffmpeg in /usr/bin or
 anywhere on the PATH.
