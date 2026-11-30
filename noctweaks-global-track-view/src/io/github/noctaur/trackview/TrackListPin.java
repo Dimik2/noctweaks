@@ -3,6 +3,7 @@ package io.github.noctaur.trackview;
 import bitwig.obf.*;
 import com.bitwig.flt.document.core.iface.RYd; // something in the project (a track is)
 import com.bitwig.flt.document.core.iface.WSA; // a track
+import com.bitwig.flt.document.core.master.ruS; // a group of tracks
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -16,6 +17,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *     them.</li>
  * <li>An <b>arm</b> button on each track row that can be armed (Bitwig's own button, as in the mixer).</li>
  * <li><b>Arm</b>, <b>Solo</b> and <b>Mute</b> for the clicked track at the end of a row's right-click menu.</li>
+ * <li>Clicking a <b>group</b> edits every track inside it, layered.</li>
  * </ul>
  */
 final class TrackListPin {
@@ -141,6 +143,82 @@ final class TrackListPin {
          TrackLayers.MOD.log("pin", t);
       }
       return gesture;
+   }
+
+   // ------------------------------------------------------------------ clicking a group
+
+   /**
+    * A click in the Track List picked a track. A group on its own has nothing to show in the editor, so once
+    * Bitwig has selected it, the group is swapped for every track inside it (groups inside opened up too):
+    * they're all edited, layered. Shift or Ctrl clicks keep the other selected tracks.
+    */
+   static Object picked(Object track) {
+      try {
+         if (track instanceof ruS group && !pinned()) {
+            expandSoon(group);
+         }
+      } catch (Throwable t) {
+         TrackLayers.MOD.log("group click", t);
+      }
+      return track;
+   }
+
+   private static final java.util.Timer TIMER = new java.util.Timer("noctweaks-track-list", true);
+
+   /** Bitwig selects on the click's press or release: look for the group in a selection for a moment. */
+   private static void expandSoon(ruS group) {
+      long until = System.currentTimeMillis() + 1500;
+      TIMER.schedule(new java.util.TimerTask() {
+         private volatile boolean done;
+
+         @Override
+         public void run() {
+            if (done || System.currentTimeMillis() > until) {
+               cancel();
+               return;
+            }
+            Fq.cfM(() -> { // on Bitwig's UI thread
+               if (!done && expand(group)) {
+                  done = true;
+               }
+            });
+         }
+      }, 50, 100);
+   }
+
+   /** Swaps the group for its tracks in the selection that has it; false while no selection has it yet. */
+   private static boolean expand(ruS group) {
+      try {
+         for (ICh view : TrackLayers.views()) {
+            List<Object> sel = TrackLayers.selection(view);
+            if (!sel.contains(group)) {
+               continue;
+            }
+            List<Object> inside = new java.util.ArrayList<>();
+            TrackLayers.collect(group, inside, 0);
+            if (inside.isEmpty()) {
+               return true; // an empty group: leave it selected
+            }
+            List<Object> out = new java.util.ArrayList<>();
+            for (Object o : sel) {
+               if (o == group) {
+                  for (Object t : inside) {
+                     if (!out.contains(t)) {
+                        out.add(t);
+                     }
+                  }
+               } else if (!out.contains(o)) {
+                  out.add(o);
+               }
+            }
+            TrackLayers.select(view, out);
+            return true;
+         }
+      } catch (Throwable t) {
+         TrackLayers.MOD.log("could not open up the group", t);
+         return true;
+      }
+      return false;
    }
 
    // ------------------------------------------------------------------ arm buttons on the rows

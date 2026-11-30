@@ -19,6 +19,9 @@ Part of **NocTweaks** by noctaur. Edit any track in the piano roll without going
 - **Pin the Track List** with the pin button in its header, next to the two view buttons. While it's pinned,
   clicking a track in the list doesn't select it, so the tracks you're editing (layered) stay as they are;
   **Edit Tracks** still changes them. Unpin to click between tracks as usual.
+- **Click a group** in the Track List to edit every track inside it, layered (groups inside it opened up too).
+  Shift or Ctrl-click a group to add its tracks to the ones you're already editing. Pin afterwards to keep
+  them all.
 - **Arm from the Track List:** every track that can be armed has Bitwig's arm button at the end of its row, so
   you can arm or disarm any one track without selecting it. Right-click a track in the list for **Arm**, **Solo**
   and **Mute** for that track, at the end of its menu.

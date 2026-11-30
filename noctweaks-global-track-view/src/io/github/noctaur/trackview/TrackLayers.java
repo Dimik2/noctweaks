@@ -47,7 +47,7 @@ public final class TrackLayers {
    }
 
    /** The views, the most recent last. */
-   private static List<ICh> views() {
+   static List<ICh> views() {
       List<ICh> out;
       synchronized (VIEWS) {
          out = new ArrayList<>(VIEWS);
@@ -118,7 +118,7 @@ public final class TrackLayers {
    }
 
    /** Every track in the project, groups opened up (groups themselves aren't edited in the piano roll). */
-   private static void collect(ruS group, List<Object> out, int depth) {
+   static void collect(ruS group, List<Object> out, int depth) {
       if (group == null || depth > 16) {
          return;
       }

@@ -7,6 +7,7 @@ import bml.api.Hook;
 import bml.api.Return;
 import bml.api.This;
 import com.bitwig.flt.widget.core.timeline.IWT; // draws and hit tests one note's expression curve
+import com.bitwig.flt.document.core.iface.WSA;  // a track
 import com.bitwig.graphics.SYo;                 // a graphics context
 
 /** Every hook of Piano Roll: Global Track View. The logic is in {@link TrackLayers}. */
@@ -106,6 +107,12 @@ public final class TrackViewHooks {
    @Hook(target = aZy.class, method = "MRY(LeoW;DDLeoV;I)LdrX;", at = At.WRAP_RETURN, id = "track-list-press")
    public static Object trackListPress(@Return drX gesture) {
       return TrackListPin.press(gesture);
+   }
+
+   /** aZB: selecting tracks by clicking in the Track List; IwV(x, y) is the track clicked. */
+   @Hook(target = aZB.class, method = "IwV(DD)Lcom/bitwig/flt/document/core/iface/WSA;", at = At.WRAP_RETURN, id = "track-list-pick")
+   public static Object trackListPick(@Return WSA track) {
+      return TrackListPin.picked(track);
    }
 
    /** A right-click in the Track List panel: Bitwig looks up the track row under the pointer ... */
