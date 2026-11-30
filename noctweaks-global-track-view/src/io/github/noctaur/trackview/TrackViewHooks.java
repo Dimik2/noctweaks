@@ -68,6 +68,65 @@ public final class TrackViewHooks {
       return TrackLayers.editLayout(content);
    }
 
+   // ------------------------------------------------------------------ Track List: pin, arm buttons, row menu
+
+   private static final ThreadLocal<Object[]> ROW = new ThreadLocal<>();
+   private static final ThreadLocal<aZy> HEADER = new ThreadLocal<>();
+   private static final ThreadLocal<Object[]> ROW_MENU = new ThreadLocal<>();
+
+   /** bBI: a track's row in the Track List panel, made for a track. */
+   @Hook(target = bBI.class, method = "Hnt(LiKU;LICh;)V", at = At.ENTRY, id = "track-row")
+   public static void trackRow(@This bBI row, @Arg(0) iKU track) {
+      ROW.set(new Object[] { row, track });
+   }
+
+   /** The row's parts (colour and icon, name) go into a line: add the arm button. */
+   @Hook(target = bBI.class, method = "Hnt(LiKU;LICh;)V", at = At.REPLACE_CALL, callOwner = dWb.class, call = "cfM(I[Ldve;)LdWb;", id = "track-row-arm")
+   public static dWb trackRowParts(int stretch, dve[] parts) {
+      Object[] r = ROW.get();
+      ROW.remove();
+      return dWb.cfM(stretch, r == null ? parts : TrackListPin.withArm((dve) r[0], r[1], parts));
+   }
+
+   /** aZy: the Track List panel; cfM(hAU, kWY) makes its header (the two view buttons). */
+   @Hook(target = aZy.class, method = "cfM(LhAU;Lcom/bitwig/flt/document/core/iface/kWY;)Ldve;", at = At.ENTRY, id = "track-list-header")
+   public static void trackListHeader(@This aZy panel) {
+      HEADER.set(panel);
+   }
+
+   @Hook(target = aZy.class, method = "cfM(LhAU;Lcom/bitwig/flt/document/core/iface/kWY;)Ldve;", at = At.REPLACE_CALL, callOwner = dWb.class, call = "JJY()LdXA;", id = "track-list-pin")
+   public static dXA trackListButtons(dWb row) {
+      aZy panel = HEADER.get();
+      HEADER.remove();
+      TrackListPin.addPin(row, panel);
+      return row.JJY();
+   }
+
+   /** A press in the Track List panel: pinned, pressing a track doesn't select it. */
+   @Hook(target = aZy.class, method = "MRY(LeoW;DDLeoV;I)LdrX;", at = At.WRAP_RETURN, id = "track-list-press")
+   public static Object trackListPress(@Return drX gesture) {
+      return TrackListPin.press(gesture);
+   }
+
+   /** A right-click in the Track List panel: Bitwig looks up the track row under the pointer ... */
+   @Hook(target = aZy.class, method = "cfM(LdKW;DDLeoV;)V", at = At.REPLACE_CALL, callOwner = enQ.class, call = "cfM(Ldve;DDLjava/lang/Class;)Ljava/lang/Object;", id = "track-list-menu-row")
+   public static Object trackListMenuRow(dve panel, double x, double y, Class<?> kind) {
+      Object hit = enQ.cfM(panel, x, y, kind);
+      ROW_MENU.set(new Object[] { hit });
+      return hit;
+   }
+
+   /** ... adds the track menu and a separator after it: then Arm, Solo and Mute for that track. */
+   @Hook(target = aZy.class, method = "cfM(LdKW;DDLeoV;)V", at = At.REPLACE_CALL, callOwner = dKW.class, call = "ELS()V", id = "track-list-menu")
+   public static void trackListMenu(dKW menu) {
+      menu.ELS();
+      Object[] m = ROW_MENU.get();
+      ROW_MENU.remove();
+      if (m != null) {
+         TrackListPin.rowMenu(menu, m[0]);
+      }
+   }
+
    // ------------------------------------------------------------------ layer filter for note expressions
    //
    // bpF, bpw, bpy and bpV are the editor's layer kinds. Each visits a layer's note expressions (for painting

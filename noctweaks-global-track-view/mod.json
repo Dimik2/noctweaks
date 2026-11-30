@@ -3,9 +3,9 @@
   "mod": {
     "id": "noctweaks-global-track-view",
     "name": "Piano Roll: Global Track View",
-    "version": "0.2.0-dev.1",
+    "version": "0.2.0-dev.2",
     "author": "noctaur",
-    "description": "Edit any track in the piano roll without going back to the arranger: an Edit Tracks menu in the editor's track list, the Track List panel beside the editor in the Edit screen, layered editing switched on when several tracks are being edited, and other tracks' expression points kept out of the way while the layer filter is on.",
+    "description": "Edit any track in the piano roll without going back to the arranger: an Edit Tracks menu in the editor's track list, the Track List panel beside the editor in the Edit screen (with a pin that keeps the layered tracks while you click around, and arm buttons on its rows), layered editing switched on when several tracks are being edited, and other tracks' expression points kept out of the way while the layer filter is on.",
     "area": "Piano Roll",
     "documentation": "readme",
     "tags": [
