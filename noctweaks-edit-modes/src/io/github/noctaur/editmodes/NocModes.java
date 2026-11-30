@@ -15,7 +15,7 @@ import java.util.WeakHashMap;
  * notes: the note expressions) behind a hold-to-open button in the editor's bottom-left corner. That
  * button is a stock option button  whose choices are those modes. This adds Bitwig's own
  * segmented option widget  right under it, bound to the same setting, so every mode is one click
- * away; the original button keeps working.
+ * away. The original hold-to-open button is hidden: the strip replaces it.
  */
 public final class NocModes {
    private NocModes() {
@@ -84,6 +84,11 @@ public final class NocModes {
          int at = parent.jm_().indexOf(n);
          parent.IwV(strip, at < 0 ? parent.jm_().size() : at + 1);
          syncHighlight(n, strip);
+         try {
+            n.t_(false);   // the strip replaces the hold-to-open mode button
+         } catch (Throwable t) {
+            EditModes.log("Edit mode strip: could not hide the mode button", t);
+         }
          if (stripsLogged++ < 6) {
             StringBuilder names = new StringBuilder();
             for (Object o : options) {
@@ -113,7 +118,7 @@ public final class NocModes {
 
    /**
     * While the mode is switched off, no button in the strip is lit (so the strip doesn't look active);
-    * when it's on, the strip shows the selected mode. Called whenever the hold button repaints.
+    * when it's on, the strip shows the selected mode. Called whenever the strip repaints.
     */
    static void syncHighlight(dCm n, dBE strip) {
       try {
