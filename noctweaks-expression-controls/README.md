@@ -2,7 +2,7 @@
 
 Part of **NocTweaks** by noctaur. Note expression tools for the piano roll.
 
-**[Download the latest release](https://github.com/noctaur-dev/noctweaks/releases/tag/noctweaks-expression-controls-0.2.0-dev.1)** (0.2.0-dev.1), then add the zip in Patchbay with *Add Mod…*.
+**[Download the latest release](https://github.com/noctaur-dev/noctweaks/releases/tag/noctweaks-expression-controls-0.2.0-dev.2)** (0.2.0-dev.2), then add the zip in Patchbay with *Add Mod…*.
 
 ![Expression Controls](images/top.png)
 
@@ -21,8 +21,8 @@ What gets changed depends on the nodes you select:
 - **Several nodes:** the stretch from the first selected node to the last.
 - **One node:** from that node to the next node (or to the end of the note if it's the last).
 
-To paste a copied shape onto automation, the same applies: select an **automation node** first, and the shape
-starts there.
+To paste a copied shape, the same applies: select a **node** first (an expression node on a note, or an
+automation node), and the shape starts there.
 
 ## What it adds
 
@@ -36,11 +36,18 @@ starts there.
 
   ![Drawing a shape over expression points and changing its cycles](images/exp-shapes.gif)
 
-- **Copy an expression shape onto automation:** select expression points and click *Copy Shape* in the
-  Inspector (or right-click › *Copy Expression Shape*). Then select an automation point: its Points Inspector
-  has a *Paste Expression Shape* section with a **Depth** (*As Copied*, or how far the shape swings, as a
-  share of the target's range, in 5 % steps) and a *Paste Shape* button; its right-click menu has the same at
-  fixed depths. The shape starts at that point's time and level, curved segments included.
+- **Copy and paste shapes between nodes:** select expression points and click *Copy Shape* in the Inspector
+  (or right-click › *Copy Shape*); two or more automation points can be copied from their right-click menu too.
+  Then paste it anywhere there are nodes:
+  - **onto a note's expression** (the same expression or another, on the same note or others): select a node
+    and click *Paste Shape* in the Inspector, or right-click › *Paste Shape*. With nodes on several notes
+    selected, each of those notes gets it. The shape stops at the end of the note.
+  - **onto automation**, in a clip or in the arranger: select an automation node; its Points Inspector has a
+    *Shape* section with *Paste Shape*, and its right-click menu has *Paste Shape* too.
+
+  **Depth** sets how far the pasted shape swings: *As Copied*, or a share of the target's range (5 % steps in
+  the Inspector, fixed depths in the menu). The shape starts at the node's time and level, curved segments
+  included.
 
   ![Copying an expression shape and pasting it onto automation](images/exp-copy-paste.gif)
 

@@ -288,13 +288,13 @@ public final class NocShapePanel {
                d.HL(aLZ.cfM("Paste", "Paste the copied shape from the selected point, at this depth",
                   NocChoice.create(new Object[]{"Paste Shape"}, o -> (String) o, null, o -> NocPaste.paste(pts, pasteDepth))));
             } else {
-               d.HL(dut.cfM((LJt) new NocText(() -> "Right-click selected expression points › Copy Expression Shape", false)));
+               d.HL(dut.cfM((LJt) new NocText(() -> "Right-click selected points › Copy Shape", false)));
             }
             NocText line = new NocText(() -> status, true);
             LIVE_TEXT.add(line);
             d.HL(dut.cfM((LJt) line));
          };
-         box.HL(g.cfM((LJt) new vjp("Paste Expression Shape"), body, null));
+         box.HL(g.cfM((LJt) new vjp("Shape"), body, null));
       } catch (Throwable t) {
          Expr.log("Paste: the Inspector section could not be added", t);
       }
@@ -389,13 +389,29 @@ public final class NocShapePanel {
          body.HL(aLZ.cfM("Simplify", "Redraw the selected stretch with as few points as still follow it (higher = fewer points, looser fit); 0 = off",
             field(g, simplify, 0, 100, v -> v < 0.5 ? "Off" : Math.round(v) + " %")));
 
-         body.HL(aLZ.cfM("Copy", "Copy this stretch of the expression, to paste onto automation (select an automation point, then Paste Expression Shape)",
+         body.HL(aLZ.cfM("Copy", "Copy this stretch of the expression, to paste onto another note's expression or onto automation",
             NocChoice.create(new Object[]{"Copy Shape"}, o -> (String) o, null, o -> {
                hJh ex = expression();
                if (ex != null) {
                   NocPaste.copy(selectedPoints(g), ex, cM.cfM(ex));
                }
             })));
+         if (NocPaste.has()) {
+            NocNumber depth = new NocNumber(pasteDepth, 0, 100, true, v -> pasteDepth = (int) v);
+            body.HL(aLZ.cfM("Depth", "How far the pasted shape moves: As Copied, or so its swing fills this much of the range",
+               field(g, depth, 0, 100, 5, v -> v < 0.5 ? "As Copied" : Math.round(v) + " %")));
+            body.HL(aLZ.cfM("Paste", "Paste the copied shape from the selected point (on each selected note), at this depth",
+               NocChoice.create(new Object[]{"Paste Shape"}, o -> (String) o, null, o -> {
+                  hJh ex = expression();
+                  aNj a = editor.get();
+                  if (ex == null || a == null) {
+                     status("Open the expression to paste onto");
+                     return;
+                  }
+                  bob notes = a.nfq().iCS();
+                  NocPaste.pasteOnNotes(selectedPoints(g), notes, notes.mR_(), ex, cM.cfM(ex), pasteDepth);
+               })));
+         }
 
          NocText line = new NocText(() -> status, true);
          LIVE_TEXT.add(line);

@@ -200,7 +200,9 @@ public final class NocShapes {
          }
 
          menu.ELS();
-         menu.cfM("Copy Expression Shape", () -> NocPaste.copy(items != null ? items : selectionItems(notes.mR_()), expression, parameter));
+         menu.cfM("Copy Shape", () -> NocPaste.copy(items != null ? items : selectionItems(notes.mR_()), expression, parameter));
+         NocPaste.pasteOnNotesMenu(menu, () -> items != null ? items : selectionItems(notes.mR_()), notes,
+            lastSelection != null ? lastSelection : notes.mR_(), expression, parameter);
          menu.cfM("Melt Between Points", () -> {
             if (meltAmount < 0.005) {
                meltAmount = 0.6;   // the menu has no slider: a sensible softness when the panel's Melt is Off
