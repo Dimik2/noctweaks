@@ -4,6 +4,10 @@ Part of **NocTweaks** by noctaur. Note expression tools for the piano roll.
 
 **[Download the latest release](https://github.com/noctaur-dev/noctweaks/releases/tag/noctweaks-expression-controls-0.3.0)** (0.3.0), then add the zip in Patchbay with *Add Mod…*.
 
+**New in 0.3.0:** copy a shape and paste it onto other notes' expressions, not just automation (from the
+right-click menu or the Inspector, on several notes at once, stopping at each note's end), and copy shapes
+from automation too. See [What it adds](#what-it-adds) below.
+
 ![Expression Controls](images/top.png)
 
 ## How to use it: it all works on nodes
