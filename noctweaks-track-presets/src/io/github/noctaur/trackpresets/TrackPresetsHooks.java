@@ -12,6 +12,9 @@ import com.bitwig.flt.document.core.master.g2L;                          // a lo
 import com.bitwig.flt.document.core.master.IG1;                          // the tracks a drop adds
 import com.bitwig.flt.document.core.master.ruS;                          // a list of tracks (project or group)
 import com.bitwig.flt.document.core.master.cen;                          // Bitwig loading files into a place
+import com.bitwig.flt.document.core.iface.clipboard.FileSystemInsertionPoint;                 // the browser panel's drop target
+import com.bitwig.flt.document.core.iface.clipboard.application.ApplicationInsertionPoint;     // the window's drop target
+import com.bitwig.flt.document.core.iface.clipboard.document.OpenDocumentInsertionPoint;      // the project tabs' drop target
 import com.bitwig.base.io.z2y;                                          // a library file (path + sub-item)
 
 import java.util.List;
@@ -74,9 +77,14 @@ public final class TrackPresetsHooks {
    /** Tracks goes on the main browser's sidebar only (cBj); the popup browsers keep their own buttons. */
    @Hook(target = cBh.class, method = "lYc()LYO;", at = At.WRAP_RETURN, id = "pin")
    public static Object pin(@Return YO pinned) {
-      Object owner = PIN_OWNER.get();
-      PIN_OWNER.remove();
-      NocTracks.ensurePinned(pinned, owner instanceof cBj);
+      try {
+         Object owner = PIN_OWNER.get();
+         PIN_OWNER.remove();
+         NocTracks.ensurePinned(pinned, owner instanceof cBj);
+         return pinned;
+      } catch (Throwable t) {
+         TrackPresets.log("pin", t);
+      }
       return pinned;
    }
 
@@ -86,22 +94,201 @@ public final class TrackPresetsHooks {
       NocTracks.sourceChosen(session);
    }
 
-   /** The browser's right-click menu: Show Tracks Button. */
+   /**
+    * The browser's right-click menu (cFm: the browser's menu owner; the list: the selected results, wt
+    * files): Show Tracks Button, and for track presets the Collections and folder entries.
+    */
+   private static final ThreadLocal<Object[]> BROWSER_MENU = new ThreadLocal<>();
+
    @Hook(target = cFm.class, method = "cfM(LdKW;Ljava/util/List;)V", at = At.ENTRY, id = "browser-menu-args")
-   public static void browserMenuArgs(@Arg(0) dKW menu) {
-      NODE.set(menu);
+   public static void browserMenuArgs(@This cFm owner, @Arg(0) dKW menu, @Arg(1) List items) {
+      BROWSER_MENU.set(new Object[]{owner, menu, items});
    }
 
    @Hook(target = cFm.class, method = "cfM(LdKW;Ljava/util/List;)V", at = At.BEFORE_RETURN, id = "browser-menu")
    public static void browserMenu() {
-      Object m = take();
+      Object[] a = BROWSER_MENU.get();
+      BROWSER_MENU.remove();
       try {
-         if (m instanceof dKW menu) {
-            NocTracks.browserMenu(menu);
+         if (a != null && a[1] instanceof dKW menu) {
+            NocTracks.browserMenu(menu, (cFm) a[0], (List<?>) a[2]);
          }
       } catch (Throwable t) {
          TrackPresets.log("browser menu", t);
       }
+   }
+
+   // ================================================================== the Location column
+
+   /**
+    * FE.hT_(): the Location column finishing its tree after walking every result (H2K resets, RDJ adds one
+    * result's folder path, hT_ prunes and merges into the shown tree). Before that, the empty sub-folders of
+    * Track Presets are added, so a new folder shows before anything is in it. Only folders without presets
+    * are added here: every folder with presets is already in the tree, built by Bitwig's own pass, whose
+    * counts are right (nodes added during the pass, as before dev.21, kept stale counts).
+    */
+   @Hook(target = FE.class, method = "hT_()V", at = At.ENTRY, id = "location-tree-folders")
+   public static void locationTreeFolders(@This FE column) {
+      try {
+         NocTracks.locationFolders(column);
+      } catch (Throwable t) {
+         TrackPresets.log("location tree folders", t);
+      }
+   }
+
+   /**
+    * DC.MJs(): a column finishing an update (the rebuilt tree is pruned and merged into the shown one only
+    * when the column is marked for it). The Tracks view's Location column gets its empty folders back if an
+    * update lost them. See NocTracks.columnUpdated.
+    */
+   @Hook(target = DC.class, method = "MJs()V", at = At.BEFORE_RETURN, id = "column-update")
+   public static void columnUpdate(@This DC column) {
+      try {
+         NocTracks.columnUpdated(column);
+      } catch (Throwable t) {
+         TrackPresets.log("column update", t);
+      }
+   }
+
+   /**
+    * cDO.cfM(dKW, List): a browser column's right-click menu for the selected rows (tree nodes). On a
+    * folder of Track Presets in the Location column (Track Presets itself included): New Folder…, made
+    * inside that folder.
+    */
+   private static final ThreadLocal<Object[]> COLUMN_MENU = new ThreadLocal<>();
+
+   @Hook(target = cDO.class, method = "cfM(LdKW;Ljava/util/List;)V", at = At.ENTRY, id = "column-menu-args")
+   public static void columnMenuArgs(@Arg(0) dKW menu, @Arg(1) List items) {
+      COLUMN_MENU.set(new Object[]{menu, items});
+   }
+
+   @Hook(target = cDO.class, method = "cfM(LdKW;Ljava/util/List;)V", at = At.BEFORE_RETURN, allReturns = true, id = "column-menu")
+   public static void columnMenu() {
+      Object[] a = COLUMN_MENU.get();
+      COLUMN_MENU.remove();
+      try {
+         if (a != null && a[0] instanceof dKW menu) {
+            NocTracks.columnMenu(menu, (List<?>) a[1]);
+         }
+      } catch (Throwable t) {
+         TrackPresets.log("column menu", t);
+      }
+   }
+
+   /**
+    * Bitwig hides a filter column when the current result holds nothing the column applies to. In the
+    * Tracks view that happens the moment an empty folder is chosen in Location: the result is empty, the
+    * Location column vanishes, and nothing is left to click. After Bitwig's own refresh of a column's
+    * visibility, the Tracks source's Location column is shown again; every other source and column keeps
+    * Bitwig's answer. (The call Bitwig makes inside is already replaced by another mod, so the end of the
+    * method is hooked rather than that call.)
+    */
+   @Hook(target = DC.class, method = "x3t()V", at = At.BEFORE_RETURN, id = "location-column-stays")
+   public static void locationColumnStays(@This DC column) {
+      try {
+         NocTracks.columnStays(column);
+      } catch (Throwable t) {
+         TrackPresets.log("location column stays", t);
+      }
+   }
+
+   // ================================================================== dropping presets onto folders
+
+   /**
+    * emX.MRY(double, double, eob): a tree view asked for the drag session that takes a drag at a point (on
+    * entering it, and on every move). The Location column's rows are such a view; over a folder row, with
+    * track presets dragged, the mod's own session comes first: dropping moves them into that folder. The
+    * point is primitive, so it is noted at entry (WRAP_RETURN takes objects only); the method returns from
+    * two places, so the wrap sees every return. See FolderDrop.
+    */
+   private static final ThreadLocal<Object[]> TREE_DRAG = new ThreadLocal<>();
+
+   @Hook(target = emX.class, method = "MRY(DDLeob;)LdIW;", at = At.ENTRY, id = "tree-drag-args")
+   public static void treeDragArgs(@This emX tree, @Arg(0) double x, @Arg(1) double y, @Arg(2) eob data) {
+      TREE_DRAG.set(new Object[]{tree, x, y, data});
+   }
+
+   @Hook(target = emX.class, method = "MRY(DDLeob;)LdIW;", at = At.WRAP_RETURN, allReturns = true, id = "tree-drag-target")
+   public static dIW treeDragTarget(@Return dIW original) {
+      Object[] a = TREE_DRAG.get();
+      TREE_DRAG.remove();
+      try {
+         if (a != null && a[0] instanceof emX tree && a[3] instanceof eob data) {
+            return FolderDrop.session(tree, (Double) a[1], (Double) a[2], data, original);
+         }
+      } catch (Throwable t) {
+         TrackPresets.log("tree drag target", t);
+      }
+      return original;
+   }
+
+   /**
+    * The actions of Bitwig's drop targets that open a dropped project file as a project: the browser
+    * panel's (FileSystemInsertionPoint, in its form without a folder of its own), the window's
+    * (ApplicationInsertionPoint) and the project tabs' (OpenDocumentInsertionPoint). A track preset
+    * dragged out of the results and let go over one of them (a drag given up) would open as a project
+    * ("Project folder needed"). With track presets carried there is no action: the drop shows as not
+    * allowed and does nothing. Dropping a preset onto a folder row (FolderDrop) or onto the arranger
+    * (a new track) goes through other targets and is unchanged.
+    */
+   @Hook(target = FileSystemInsertionPoint.class, method = "MRY(LqIC;LXuI;)Lj2e;", at = At.WRAP_RETURN, allReturns = true, id = "panel-drop-of-presets")
+   public static j2e panelDropOfPresets(@Return j2e action, @This FileSystemInsertionPoint target, @Arg(0) qIC source) {
+      try {
+         if (action != null && target.E3() == null && FolderDrop.carriesPresets(source)) {
+            return null;
+         }
+      } catch (Throwable t) {
+         TrackPresets.log("panel drop of presets", t);
+      }
+      return action;
+   }
+
+   @Hook(target = ApplicationInsertionPoint.class, method = "MRY(LqIC;LXuI;)Lj2e;", at = At.WRAP_RETURN, allReturns = true, id = "window-drop-of-presets")
+   public static j2e windowDropOfPresets(@Return j2e action, @Arg(0) qIC source) {
+      try {
+         if (action != null && FolderDrop.carriesPresets(source)) {
+            return null;
+         }
+      } catch (Throwable t) {
+         TrackPresets.log("window drop of presets", t);
+      }
+      return action;
+   }
+
+   @Hook(target = OpenDocumentInsertionPoint.class, method = "MRY(LqIC;LXuI;)Lj2e;", at = At.WRAP_RETURN, allReturns = true, id = "tabs-drop-of-presets")
+   public static j2e tabsDropOfPresets(@Return j2e action, @Arg(0) qIC source) {
+      try {
+         if (action != null && FolderDrop.carriesPresets(source)) {
+            return null;
+         }
+      } catch (Throwable t) {
+         TrackPresets.log("tabs drop of presets", t);
+      }
+      return action;
+   }
+
+   // ================================================================== the file info pane
+
+   /** cEk.cfM(JR, Jp, AWA, boolean): the expanded file-info pane's rows for the selected file (JR). */
+   private static final ThreadLocal<Object> FILE_INFO = new ThreadLocal<>();
+
+   @Hook(target = cEk.class, method = "cfM(LJR;LJp;LAWA;Z)LdWb;", at = At.ENTRY, id = "file-info-entry")
+   public static void fileInfoEntry(@Arg(0) JR info) {
+      FILE_INFO.set(info);
+   }
+
+   @Hook(target = cEk.class, method = "cfM(LJR;LJp;LAWA;Z)LdWb;", at = At.WRAP_RETURN, id = "file-info")
+   public static Object fileInfo(@Return dWb group) {
+      Object info = FILE_INFO.get();
+      FILE_INFO.remove();
+      try {
+         if (info instanceof JR jr) {
+            return NocTracks.pane(group, jr);
+         }
+      } catch (Throwable t) {
+         TrackPresets.log("file info pane", t);
+      }
+      return group;
    }
 
    // ================================================================== the new-track popup browser
@@ -112,25 +299,41 @@ public final class TrackPresetsHooks {
     */
    @Hook(target = aXu.class, method = "cfM(LJp;LJp;LaXK;LaXs;ZZ)LaXu;", at = At.ENTRY, id = "popup-opening")
    public static void popupOpening(@Arg(2) aXK where, @Arg(3) aXs target) {
-      NocTracks.popupOpening(where, target);
+      try {
+         NocTracks.popupOpening(where, target);
+      } catch (Throwable t) {
+         TrackPresets.log("popup-opening", t);
+      }
    }
 
    /** The popup's OK (also a double-click on an item). */
    @Hook(target = aXu.class, method = "E3()V", at = At.ENTRY, id = "popup-ok")
    public static void popupOk(@This aXu popup) {
-      NocTracks.popupOk(popup);
+      try {
+         NocTracks.popupOk(popup);
+      } catch (Throwable t) {
+         TrackPresets.log("popup-ok", t);
+      }
    }
 
    /** The popup's Cancel. */
    @Hook(target = aXu.class, method = "wGc()V", at = At.ENTRY, id = "popup-cancel")
    public static void popupCancel(@This aXu popup) {
-      NocTracks.popupClosed("cancelled");
+      try {
+         NocTracks.popupClosed("cancelled");
+      } catch (Throwable t) {
+         TrackPresets.log("popup-cancel", t);
+      }
    }
 
    /** The popup closes (after OK or Cancel, or clicked away). */
    @Hook(target = aXu.class, method = "iHb()V", at = At.ENTRY, id = "popup-closed")
    public static void popupGone(@This aXu popup) {
-      NocTracks.popupClosed("closed");
+      try {
+         NocTracks.popupClosed("closed");
+      } catch (Throwable t) {
+         TrackPresets.log("popup-closed", t);
+      }
    }
 
    /**
@@ -139,7 +342,11 @@ public final class TrackPresetsHooks {
     */
    @Hook(target = cen.class, method = "cfM()V", at = At.ENTRY, id = "popup-preview")
    public static void popupPreview(@This cen load) {
-      NocTracks.previewing(load.FzB, load.MRY); // FzB: the files; MRY: the project
+      try {
+         NocTracks.previewing(load.FzB, load.MRY); // FzB: the files; MRY: the project
+      } catch (Throwable t) {
+         TrackPresets.log("popup-preview", t);
+      }
    }
 
    /**
@@ -217,7 +424,7 @@ public final class TrackPresetsHooks {
    }
 
    private static final java.util.Map<java.util.Set, java.util.Set> KINDS =
-      java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+      java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());   // content-equal kind sets give the same answer
 
    /** bnG.beI(dMt, dwF, bju, yAn): the track header right-click menu. */
    @Hook(target = bmy.class, method = "cfM(LdKW;Ldve;Lbig;LkbG;)V", at = At.ENTRY, id = "track-menu-args")
