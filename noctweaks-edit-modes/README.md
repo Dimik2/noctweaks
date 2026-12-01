@@ -6,8 +6,8 @@ Part of **NocTweaks** by noctaur.
 
 Bitwig 6 hides the editor's edit modes behind a hold-to-open button in the editor's bottom-left corner: the
 note expressions in the piano roll, and Stretch, Gain, Pan, Transpose, Formant and Onsets in the audio
-editor. This mod adds a strip of buttons for them beside that button, so each mode is one click away. The
-original button still works, and the strip always shows the mode that's selected.
+editor. This mod replaces that button with a strip of buttons, so each mode is one click away. A lit button
+is the mode that's on; click it again to switch edit mode off.
 
 ![The edit modes strip in the piano roll](images/edit-modes.gif)
 

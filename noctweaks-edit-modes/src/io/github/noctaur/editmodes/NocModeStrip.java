@@ -1,6 +1,7 @@
 package io.github.noctaur.editmodes;
 
 import bitwig.obf.*;
+import com.bitwig.graphics.SYo;
 /**
  * NocTweaks: the always-visible edit mode strip (see NocModes).
  *
@@ -23,6 +24,18 @@ public class NocModeStrip extends dBE {
       s.iHb(false);   // vertical
       s.H_();
       return s;
+   }
+
+   /**
+    * The strip is painted: follow the mode button's state. The hidden button no longer paints, so the
+    * highlight is kept in sync from here (a shortcut or Undo can change the mode too).
+    */
+   @Override
+   public void cfM(SYo g) {
+      if (button != null) {
+         NocModes.syncHighlight(button, this);
+      }
+      super.cfM(g);
    }
 
    /** A button was clicked (Heb: the user picks a choice; iMb, which calls it, can't be overridden from Java). */
