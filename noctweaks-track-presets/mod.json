@@ -3,7 +3,7 @@
   "mod": {
     "id": "noctweaks-track-presets",
     "name": "Tracks: Track Presets",
-    "version": "0.2.0-dev.12",
+    "version": "0.2.0-dev.13",
     "author": "noctaur",
     "description": "Save whole tracks as presets and add them back into any project: Save Track as Track Preset and Add Track Preset Below… in the track header menu, Add Track Preset in the arranger and panel menus, a Tracks button in the browser sidebar to browse and drag them in, and track presets in the new track browser (+). Can save the FX tracks a track sends to with it. Presets go in folders: save into one, move between them from the right-click menu or by dragging a preset onto a folder in the Tracks view, which lists them all; the file-info pane shows the favourite star and a preview of the track, its devices, modulators and clips. Experimental.",
     "area": "Tracks",

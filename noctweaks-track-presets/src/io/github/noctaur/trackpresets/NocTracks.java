@@ -1333,6 +1333,7 @@ public final class NocTracks {
          dWr holder = dWr.LzO();
          holder.cfM((dJV) ignored -> presetRows(info));
          dns.cfM(holder.QOl(), info.vpw());       // re-create on a new selection, as Bitwig's rows do
+         holder.a_(kn.cfM());                      // sized as Bitwig's own row holders
          group.HL(holder);
       } catch (Throwable t) {
          TrackPresets.log("Track presets: file info pane", t);
@@ -1342,7 +1343,8 @@ public final class NocTracks {
 
    /** The rows for the file the pane shows now; an empty group for anything but a track preset. */
    static dve presetRows(JR info) {
-      dWb rows = dWb.ELS();
+      dWb rows = dWb.UNj(3);                        // stacked like Bitwig's own rows (ELS() lays them side by side)
+      rows.JJY();                                   // no stretch: the pane's rows keep their own height
       try {
          CH file = info.lYc();                      // the selected file
          if (file == null || !isPresetFile(file.Grk())) {
