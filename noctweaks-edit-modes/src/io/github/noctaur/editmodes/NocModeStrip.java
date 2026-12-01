@@ -4,14 +4,20 @@ import bitwig.obf.*;
 /**
  * NocTweaks: the always-visible edit mode strip (see NocModes).
  *
- * Bitwig's own segmented option widget, plus one thing: clicking a mode also switches the hold
- * button on (as choosing that mode from its menu does), so the mode is active straight away; clicking
- * the mode that's already on switches it off again.
+ * Bitwig's own segmented option widget, plus on/off:
+ * - a lit button is the mode that's on; nothing lit means edit mode is off;
+ * - clicking an unlit button selects its mode and switches edit mode on;
+ * - clicking the lit button switches edit mode off.
+ *
+ * On/off goes through the mode button's own click (xcy), the same path as clicking Bitwig's button.
+ * The button's on/off is driven by its click action, not by its "is_selected" value: uWE(false) only
+ * changes that value when it's settable, so the mode stayed on, and every later click on that button
+ * took the "switch off" branch again and did nothing.
  */
 public class NocModeStrip extends dBE {
-   private dAE button;
+   private dCm button;
 
-   static NocModeStrip create(dAE button) {
+   static NocModeStrip create(dCm button) {
       NocModeStrip s = new NocModeStrip();
       s.button = button;
       s.iHb(false);   // vertical
@@ -22,23 +28,34 @@ public class NocModeStrip extends dBE {
    /** A button was clicked (Heb: the user picks a choice; iMb, which calls it, can't be overridden from Java). */
    @Override
    public void TtY(Object choice) {
+      dCm n = button;
+      if (n == null || choice == null) {
+         super.TtY(choice);
+         return;
+      }
       try {
-         // Clicking the mode that's already on switches it off again (like the hold button).
-         if (button instanceof dCm n && choice != null && n.wuu() && choice.equals(n.urM())) {
-            button.uWE(false);
-            vpw((Object)null);
-            return;
+         if (n.wuu() && choice.equals(n.urM())) {
+            // The lit mode was clicked: switch edit mode off, as clicking Bitwig's own button does.
+            n.xcy();
+            if (n.wuu()) {
+               n.uWE(false);
+            }
+         } else {
+            // Another mode (or any mode while off): select it, then make sure edit mode is on.
+            super.TtY(choice);
+            if (!choice.equals(n.urM())) {
+               n.tp2(choice);   // the mode button's own "select this choice"
+            }
+            if (!n.wuu()) {
+               n.uWE(true);     // what the mode button's menu does after a mode is picked
+               if (!n.wuu()) {
+                  n.xcy();
+               }
+            }
          }
       } catch (Throwable t) {
-         EditModes.log("Edit mode strip: could not switch the mode off", t);
+         EditModes.log("Edit mode strip: could not switch the mode", t);
       }
-      super.TtY(choice);
-      try {
-         if (button != null) {
-            button.uWE(true);
-         }
-      } catch (Throwable t) {
-         EditModes.log("Edit mode strip: could not switch the mode on", t);
-      }
+      NocModes.syncHighlight(n, this);
    }
 }
