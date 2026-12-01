@@ -68,7 +68,8 @@ Part of **NocTweaks** by noctaur. Save whole tracks as presets and add them back
 
 - **A preview** in the file-info pane: the preset's track name, its device chain (plug-ins with their maker,
   nested devices marked), modulators, how many clips and notes it holds, size and date, read from the
-  `.bwproject` file itself.
+  `.bwproject` file itself. A preset row has no "show contents" arrow in the Tracks view (the Projects in Browser
+  mod's drill-in has no way back there); the pane is where to look.
 
 ## Notes
 

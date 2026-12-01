@@ -1320,64 +1320,89 @@ public final class NocTracks {
    // ------------------------------------------------------------------ the file info pane
 
    /**
-    * The expanded file-info pane (cEk builds it as a group of rows, once per pane). Bitwig's own rows sit
-    * in a holder (dWr) that re-creates them whenever the pane's file changes (JR.vpw() fires); the rows
-    * for a track preset go in a holder of their own, bound the same way, so they always show the preset
-    * the pane is showing: Bitwig's favourite star and collection badges, then a preview.
+    * The expanded file-info pane (cEk builds it as a group of rows, once per pane). Bitwig's own rows each
+    * sit in a holder (dWr) that re-creates its row whenever the pane's file changes (JR.vpw() fires), and
+    * the pane ends with an expanding filler (JJY()) that takes the spare height. The rows for a track preset
+    * are built the same way, one holder each, inserted before that filler: Bitwig's favourite star and
+    * collection badges, then the preview (Track, Devices, Modulators, Content, Saved). A row that does not
+    * apply to the file the pane shows is an empty box.
     */
    static dWb pane(dWb group, JR info) {
       if (group == null || info == null) {
          return group;
       }
       try {
-         dWr holder = dWr.LzO();
-         holder.cfM((dJV) ignored -> presetRows(info));
-         dns.cfM(holder.QOl(), info.vpw());       // re-create on a new selection, as Bitwig's rows do
-         holder.a_(kn.cfM());                      // sized as Bitwig's own row holders
-         group.HL(holder);
+         int n = group.Wby();
+         int at = n > 0 ? n - 1 : n;               // before Bitwig's end filler
+         for (int k = 0; k < PREVIEW_ROWS; k++) {
+            final int row = k;
+            dWr holder = dWr.LzO();
+            holder.cfM((dJV) ignored -> presetRow(info, row));
+            dns.cfM(holder.QOl(), info.vpw());    // re-create on a new selection, as Bitwig's rows do
+            holder.a_(kn.cfM());                   // sized as Bitwig's own row holders
+            group.IwV(holder, at++);
+         }
       } catch (Throwable t) {
          TrackPresets.log("Track presets: file info pane", t);
       }
       return group;
    }
 
-   /** The rows for the file the pane shows now; an empty group for anything but a track preset. */
-   static dve presetRows(JR info) {
-      dWb rows = dWb.UNj(3);                        // stacked like Bitwig's own rows (ELS() lays them side by side)
-      rows.JJY();                                   // no stretch: the pane's rows keep their own height
+   private static final int PREVIEW_ROWS = 6;
+
+   /**
+    * A preview row built as Bitwig builds its LOCATION and COLLECTIONS rows: the pane's small-caps label
+    * (cEk.cfM(String)) over the value text (cEk.cfM(Object)), 3 px apart, nothing else. The pane's other
+    * row factory, cEk.cfM(String, Object, boolean), puts an expanding filler between label and value,
+    * which takes the pane's spare height and spreads the rows apart.
+    */
+   private static dve previewRow(String label, String value) {
+      return dWb.MRY(3, cEk.cfM(label), cEk.cfM((Object) value));
+   }
+
+   /**
+    * Row k of the preview for the file the pane shows now: 0 the star and collection badges, 1 Track,
+    * 2 Devices, 3 Modulators, 4 Content, 5 Saved. An empty box for a row that does not apply, and for
+    * anything but a track preset.
+    */
+   static dve presetRow(JR info, int k) {
       try {
          CH file = info.lYc();                      // the selected file
          if (file == null || !isPresetFile(file.Grk())) {
-            return rows;
+            return dWb.ELS();
          }
-         try {
+         if (k == 0) {
             Jp session = info.TMF();
             EE lib = session != null ? session.Bpn() : EE.UNj();
-            rows.HL(cEk.cfM(lib, file));           // star + collection badges
-         } catch (Throwable t) {
-            TrackPresets.log("Track presets: file info collections row", t);
+            return cEk.cfM(lib, file);              // star + collection badges
          }
          PresetInfo p = PresetInfo.read(file.Grk());
-         if (p != null) {
-            if (!p.track.isEmpty()) {
-               rows.HL(cEk.cfM("Track", p.track, false));
-            }
-            rows.HL(cEk.cfM("Devices", p.devices.isEmpty() ? "none" : listing(p.devices, 16), false));
-            if (!p.modulators.isEmpty()) {
-               rows.HL(cEk.cfM("Modulators", listing(p.modulators, 12), false));
-            }
-            String content = p.clips == 0 ? "no clips" : p.clips == 1 ? "1 clip" : p.clips + " clips";
-            if (p.notes > 0) {
-               content += ", " + p.notes + (p.notes == 1 ? " note" : " notes");
-            }
-            rows.HL(cEk.cfM("Content", content, false));
-            rows.HL(cEk.cfM("Saved", new java.text.SimpleDateFormat("d MMM yyyy HH:mm").format(new java.util.Date(p.modified))
-               + ", " + (p.size < 1048576 ? (p.size + 1023) / 1024 + " KB" : String.format(Locale.ROOT, "%.1f MB", p.size / 1048576.0)), false));
+         if (p == null) {
+            return dWb.ELS();
+         }
+         switch (k) {
+            case 1:
+               return p.track.isEmpty() ? dWb.ELS() : previewRow("Track", p.track);
+            case 2:
+               return previewRow("Devices", p.devices.isEmpty() ? "none" : listing(p.devices, 16));
+            case 3:
+               return p.modulators.isEmpty() ? dWb.ELS() : previewRow("Modulators", listing(p.modulators, 12));
+            case 4:
+               String content = p.clips == 0 ? "no clips" : p.clips == 1 ? "1 clip" : p.clips + " clips";
+               if (p.notes > 0) {
+                  content += ", " + p.notes + (p.notes == 1 ? " note" : " notes");
+               }
+               return previewRow("Content", content);
+            case 5:
+               return previewRow("Saved", new java.text.SimpleDateFormat("d MMM yyyy HH:mm").format(new java.util.Date(p.modified))
+                  + ", " + (p.size < 1048576 ? (p.size + 1023) / 1024 + " KB" : String.format(Locale.ROOT, "%.1f MB", p.size / 1048576.0)));
+            default:
+               return dWb.ELS();
          }
       } catch (Throwable t) {
-         TrackPresets.log("Track presets: file info preview", t);
+         once("file info preview row " + k, t);
+         return dWb.ELS();
       }
-      return rows;
    }
 
    /** "a, b, c" with at most `max` entries, then "+N more". */
@@ -1386,6 +1411,48 @@ public final class NocTracks {
          return String.join(", ", items);
       }
       return String.join(", ", items.subList(0, max)) + " +" + (items.size() - max) + " more";
+   }
+
+   /**
+    * Hook at the end of cDj.cfM(wt, dWb), a result row's trailing arrow: in the Tracks view a preset row
+    * keeps none. Bitwig's own arrow (the presets of a device) does not apply to a file, and the Projects in
+    * Browser mod's "Show project contents" arrow (added in the same call) would replace the results with
+    * the preset's tracks with no way back in this view: its way back is a Project filter chip that only
+    * Bitwig's own sources carry. The file-info preview shows what the preset holds.
+    */
+   static void resultRowArrow(cDj owner, wt result, dWb row) {
+      try {
+         Jp session = owner.bB();
+         if (session == null || session.Scv() != SOURCE) {
+            return;
+         }
+         z2y path = result.tp2();
+         File f = path == null ? null : path.cfM();
+         if (f == null || !isPresetFile(f)) {
+            return;
+         }
+         for (Object o : new ArrayList<>(enQ.MRY(row, dAa.class))) {   // the row's buttons: the arrow(s)
+            row.MJ((dve) o);                       // dvW.MJ(dve): remove a child (HL adds one)
+         }
+      } catch (Throwable t) {
+         once("result row arrow", t);
+      }
+   }
+
+   /**
+    * The Projects in Browser mod (if installed) can replace a browser panel's results with one project's
+    * tracks; that state outlives a switch of source, so the Tracks view would show those tracks with no
+    * way back. Its own exit is called when the Tracks view is chosen. Nothing happens without that mod.
+    */
+   static void leaveProjectDrill(Jp session) {
+      try {
+         Class<?> drill = Class.forName("ProjectDrill", false, NocTracks.class.getClassLoader());
+         drill.getMethod("exitProject", Jp.class).invoke(null, session);
+      } catch (ClassNotFoundException | NoSuchMethodException | NoClassDefFoundError ignored) {
+         // the mod is not installed, or not reachable from here
+      } catch (Throwable t) {
+         TrackPresets.log("Track presets: leaving the project drill", t);
+      }
    }
 
    /** The selected browser results that are track preset files (CH: a file in the library). */
@@ -1489,6 +1556,7 @@ public final class NocTracks {
             return;
          }
          OPEN_PRESETS = true;                         // the Location tree opens at Track Presets once built
+         leaveProjectDrill(session);                  // a project opened in another view would show instead of the presets
          Fq.cfM(() -> {
             try {
                if (session.Scv() == now) {

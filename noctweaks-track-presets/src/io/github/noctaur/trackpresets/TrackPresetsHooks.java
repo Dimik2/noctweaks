@@ -176,6 +176,32 @@ public final class TrackPresetsHooks {
    }
 
    /**
+    * cDj.cfM(wt, dWb): a result row gets its trailing arrow here (Bitwig's "show presets for" on a device
+    * row; the Projects in Browser mod adds its "Show project contents" arrow in the same call). In the
+    * Tracks view a preset row gets none: that drill-in replaces the results with the preset's tracks and
+    * its way back is a Project filter chip this view does not have. The file-info preview shows the contents.
+    */
+   private static final ThreadLocal<Object[]> RESULT_ROW = new ThreadLocal<>();
+
+   @Hook(target = cDj.class, method = "cfM(Lwt;LdWb;)V", at = At.ENTRY, id = "result-row-args")
+   public static void resultRowArgs(@This cDj owner, @Arg(0) wt result, @Arg(1) dWb row) {
+      RESULT_ROW.set(new Object[]{owner, result, row});
+   }
+
+   @Hook(target = cDj.class, method = "cfM(Lwt;LdWb;)V", at = At.BEFORE_RETURN, allReturns = true, id = "result-row-arrow")
+   public static void resultRowArrow() {
+      Object[] a = RESULT_ROW.get();
+      RESULT_ROW.remove();
+      try {
+         if (a != null && a[0] instanceof cDj owner && a[1] instanceof wt result && a[2] instanceof dWb row) {
+            NocTracks.resultRowArrow(owner, result, row);
+         }
+      } catch (Throwable t) {
+         TrackPresets.log("result row arrow", t);
+      }
+   }
+
+   /**
     * Bitwig hides a filter column when the current result holds nothing the column applies to. In the
     * Tracks view that happens the moment an empty folder is chosen in Location: the result is empty, the
     * Location column vanishes, and nothing is left to click. After Bitwig's own refresh of a column's
