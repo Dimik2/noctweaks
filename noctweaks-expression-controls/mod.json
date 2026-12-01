@@ -3,7 +3,7 @@
   "mod": {
     "id": "noctweaks-expression-controls",
     "name": "Piano Roll: Expression Controls",
-    "version": "0.2.0-dev.2",
+    "version": "0.3.0",
     "author": "noctaur",
     "description": "Note expression tools for the piano roll: an Expression Shape section in the Points Inspector (draw shapes over selected points, Fade, live Melt and Simplify), copying a shape and pasting it onto any note expression or automation, Ctrl+drag to copy expression points, and the note editor opens on the piano roll instead of the drum grid.",
     "area": "Piano Roll",
