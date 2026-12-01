@@ -15,7 +15,8 @@ import java.util.WeakHashMap;
  * notes: the note expressions) behind a hold-to-open button in the editor's bottom-left corner. That
  * button is a stock option button  whose choices are those modes. This adds Bitwig's own
  * segmented option widget  right under it, bound to the same setting, so every mode is one click
- * away. The original hold-to-open button is hidden: the strip replaces it.
+ * away. The original hold-to-open button is hidden, the strip replacing it, unless Settings > User Interface >
+ * Edit Modes Strip keeps it.
  */
 public final class NocModes {
    private NocModes() {
@@ -84,10 +85,8 @@ public final class NocModes {
          int at = parent.jm_().indexOf(n);
          parent.IwV(strip, at < 0 ? parent.jm_().size() : at + 1);
          syncHighlight(n, strip);
-         try {
-            n.t_(false);   // the strip replaces the hold-to-open mode button
-         } catch (Throwable t) {
-            EditModes.log("Edit mode strip: could not hide the mode button", t);
+         if (hideButton()) {
+            showButton(n, false);   // the strip replaces the hold-to-open mode button
          }
          if (stripsLogged++ < 6) {
             StringBuilder names = new StringBuilder();
@@ -113,6 +112,54 @@ public final class NocModes {
          disabled = true;
          EditModes.log("Edit mode strip could not be added", t);
          return null;
+      }
+   }
+
+   // ---------- hiding Bitwig's own mode button (Settings > User Interface > Edit Modes Strip) ----------
+
+   private static final String HIDE_KEY = "hide-mode-button";
+
+   /** Whether the strip replaces the hold-to-open mode button (the default) or sits beside it. */
+   static boolean hideButton() {
+      try {
+         return Boolean.parseBoolean(EditModes.MOD.settings().get(HIDE_KEY, "true"));
+      } catch (Throwable t) {
+         return true;
+      }
+   }
+
+   static void setHideButton(Boolean hide) {
+      boolean h = hide == null || hide;
+      try {
+         EditModes.MOD.settings().put(HIDE_KEY, Boolean.toString(h));
+         EditModes.MOD.settings().flush();
+      } catch (Throwable t) {
+         EditModes.log("Edit mode strip: could not save the setting", t);
+      }
+      // the editors already open follow straight away
+      try {
+         Fq.cfM(() -> {
+            Object[] keys;
+            synchronized (DONE) {
+               keys = DONE.keySet().toArray();
+            }
+            for (Object k : keys) {
+               Object[] state = DONE.get(k);
+               if (k instanceof dCm n && state != null && state.length > 1 && state[1] != null) {
+                  showButton(n, !h);
+               }
+            }
+         });
+      } catch (Throwable t) {
+         EditModes.log("Edit mode strip: could not update the mode buttons", t);
+      }
+   }
+
+   private static void showButton(dCm n, boolean show) {
+      try {
+         n.t_(show);
+      } catch (Throwable t) {
+         EditModes.log("Edit mode strip: could not " + (show ? "show" : "hide") + " the mode button", t);
       }
    }
 
