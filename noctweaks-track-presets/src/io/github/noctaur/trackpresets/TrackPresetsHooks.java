@@ -317,6 +317,40 @@ public final class TrackPresetsHooks {
       return group;
    }
 
+   /**
+    * cEk.cfM(JR, iyP, AWA, boolean): the rows under the pane's header that depend on the file's metadata
+    * (Device, Creator, Category, Size... by file type). For a file whose metadata Bitwig has none of it
+    * returns a 41 px placeholder (a busy indicator, dHK, in a dpt, w3.hUR tall), which a track preset shows
+    * as an empty band between its name and LOCATION. An empty box instead; the preview rows follow.
+    */
+   private static final ThreadLocal<Object> METADATA_INFO = new ThreadLocal<>();
+
+   // The placeholder is the method's last return, where the arguments' slots are dead (the verifier sees
+   // them as empty: an @Arg there fails BML's preparation), so the pane's state is taken at entry.
+   @Hook(target = cEk.class, method = "cfM(LJR;Lcom/bitwig/flt/library/metadata/master/iyP;LAWA;Z)Ldve;",
+         at = At.ENTRY, id = "file-info-metadata-entry")
+   public static void fileInfoMetadataEntry(@Arg(0) JR info) {
+      METADATA_INFO.set(info);
+   }
+
+   @Hook(target = cEk.class, method = "cfM(LJR;Lcom/bitwig/flt/library/metadata/master/iyP;LAWA;Z)Ldve;",
+         at = At.WRAP_RETURN, id = "file-info-metadata")
+   public static Object fileInfoMetadata(@Return dve rows) {
+      Object state = METADATA_INFO.get();
+      METADATA_INFO.remove();
+      try {
+         if (state instanceof JR info) {
+            CH file = info.lYc();                                 // the file the pane shows
+            if (file != null && NocTracks.isPresetFile(file.Grk())) {
+               return dWb.ELS();
+            }
+         }
+      } catch (Throwable t) {
+         TrackPresets.log("file info metadata rows", t);
+      }
+      return rows;
+   }
+
    // ================================================================== the new-track popup browser
 
    /**

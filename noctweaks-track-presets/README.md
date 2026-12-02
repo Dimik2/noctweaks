@@ -66,9 +66,11 @@ Part of **NocTweaks** by noctaur. Save whole tracks as presets and add them back
   the preset's right-click menu has Bitwig's collections, so the favourites filter and the Collections section
   work for track presets.
 
-- **A preview** in the file-info pane: the preset's track name, its device chain (plug-ins with their maker,
-  nested devices marked), modulators, how many clips and notes it holds, size and date, read from the
-  `.bwproject` file itself. A preset row has no "show contents" arrow in the Tracks view (the Projects in Browser
+- **A preview** in the file-info pane: the preset's track name, its device chain, modulators, how many clips
+  and notes it holds, size and date, read from the `.bwproject` file itself. The device chain is a stack of
+  chips in chain order, one per device, nested devices indented: each shows Bitwig's browser icon for the kind
+  (instrument, audio FX, note FX), the name and, for a plug-in, its format's icon (VST2, VST3, CLAP), and is
+  tinted by kind with the theme's own colours. A preset row has no "show contents" arrow in the Tracks view (the Projects in Browser
   mod's drill-in has no way back there); the pane is where to look.
 
 ## Notes
@@ -78,6 +80,6 @@ Part of **NocTweaks** by noctaur. Save whole tracks as presets and add them back
 - With [Browser: Collections and Icons](../noctweaks-browser-improvements) installed, the Tracks button's icon
   can be changed from the browser's *Sidebar Buttons* menu. Each mod works without the other.
 - Built against Bitwig 6.1.4, Patchbay's reference version, so Patchbay can run it on every Bitwig version it
-  supports (6.0 to 6.1.7) on Windows, macOS and Linux. So far it has only been tested on Windows with 6.1.7. The folders, favourites, preview and drag-and-drop (0.2.0-dev.12) were made
-  and tested on macOS with 6.1.7, not yet on Windows.
+  supports (6.0 to 6.1.7) on Windows, macOS and Linux. So far it has only been tested on Windows with 6.1.7. The folders, favourites, preview and drag-and-drop (0.2.0-dev.12) and the device-chain
+  chips (0.2.0-dev.15) were made and tested on macOS with 6.1.7, not yet on Windows.
 - Not affiliated with Bitwig: an unofficial community project, not made, endorsed or supported by Bitwig GmbH.

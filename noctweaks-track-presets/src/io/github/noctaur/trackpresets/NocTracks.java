@@ -1125,7 +1125,7 @@ public final class NocTracks {
    private static final java.util.Set<String> NOTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
    /** One log line per distinct problem, for code Bitwig calls often (matchers, callbacks). */
-   private static void once(String what, Throwable t) {
+   static void once(String what, Throwable t) {
       if (NOTED.add("once:" + what)) {
          TrackPresets.log("Track presets: " + what, t);
       }
@@ -1324,8 +1324,8 @@ public final class NocTracks {
     * sit in a holder (dWr) that re-creates its row whenever the pane's file changes (JR.vpw() fires), and
     * the pane ends with an expanding filler (JJY()) that takes the spare height. The rows for a track preset
     * are built the same way, one holder each, inserted before that filler: Bitwig's favourite star and
-    * collection badges, then the preview (Track, Devices, Modulators, Content, Saved). A row that does not
-    * apply to the file the pane shows is an empty box.
+    * collection badges, then the preview (Track, Devices as a stack of chips, Modulators, Content, Saved).
+    * A row that does not apply to the file the pane shows is an empty box.
     */
    static dWb pane(dWb group, JR info) {
       if (group == null || info == null) {
@@ -1357,7 +1357,11 @@ public final class NocTracks {
     * which takes the pane's spare height and spreads the rows apart.
     */
    private static dve previewRow(String label, String value) {
-      return dWb.MRY(3, cEk.cfM(label), cEk.cfM((Object) value));
+      return previewRow(label, cEk.cfM((Object) value));
+   }
+
+   private static dve previewRow(String label, dve value) {
+      return dWb.MRY(3, cEk.cfM(label), value);
    }
 
    /**
@@ -1384,7 +1388,7 @@ public final class NocTracks {
             case 1:
                return p.track.isEmpty() ? dWb.ELS() : previewRow("Track", p.track);
             case 2:
-               return previewRow("Devices", p.devices.isEmpty() ? "none" : listing(p.devices, 16));
+               return previewRow("Devices", DeviceChain.widget(p.devices));
             case 3:
                return p.modulators.isEmpty() ? dWb.ELS() : previewRow("Modulators", listing(p.modulators, 12));
             case 4:

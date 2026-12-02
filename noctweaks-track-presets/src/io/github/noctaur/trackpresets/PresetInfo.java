@@ -4,31 +4,70 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * What a track preset holds, read from its .bwproject file for the preview: the track's name, its device
- * chain (plugins and Bitwig devices, in order; nested ones marked), its modulators, and how many clips and
- * notes it carries.
+ * chain (plug-ins and Bitwig devices, in order, each with its kind, plug-in format and nesting depth), its
+ * modulators, and how many clips and notes it carries.
  *
  * A .bwproject is a plain Bitwig document ("BtWg" header, then objects of numbered classes with numbered
  * fields). Nothing here depends on Bitwig's classes: the file is read directly. Names: a device is an
- * object with a name (field 154) and a creator (field 155) in the track's chain; modulators are the same
- * under a "MODULATORS" container (field 697); class 191 is a clip, class 102 a note; class 4729 is the
- * track's own control device and is skipped. Encrypted documents (Bitwig's own content) are not read.
+ * object with a name (field 154) and a creator (field 155) in the track's chain; its class says the format
+ * (64 a Bitwig device, 421 VST2, 1832 VST3, 4114 CLAP) and its one-byte field 157 the kind (0 audio FX,
+ * 1 note FX, 2 instrument); modulators are the same under a "MODULATORS" container (field 697); class 191
+ * is a clip, class 102 a note; class 4729 is the track's own control device and is skipped. Encrypted
+ * documents (Bitwig's own content) are not read.
  */
 final class PresetInfo {
    final String track;
-   final List<String> devices;
+   final List<Device> devices;
    final List<String> modulators;
    final int clips;
    final int notes;
    final long size;
    final long modified;
 
-   private PresetInfo(String track, List<String> devices, List<String> modulators, int clips, int notes, long size, long modified) {
+   /** One device of the chain, in order: name, creator, kind, plug-in format, and how deep it is nested. */
+   static final class Device {
+      static final int AUDIO_FX = 0, NOTE_FX = 1, INSTRUMENT = 2;        // kind, as the document numbers it
+      static final int BITWIG = 0, VST2 = 1, VST3 = 2, CLAP = 3, OTHER = 4;   // format
+
+      final String name;
+      final String creator;
+      final int kind;
+      final int format;
+      final int depth;
+
+      Device(String name, String creator, int kind, int format, int depth) {
+         this.name = name;
+         this.creator = creator;
+         this.kind = kind;
+         this.format = format;
+         this.depth = depth;
+      }
+
+      /** "Name (Creator)", the creator left out for Bitwig's own devices. */
+      String label() {
+         return name + (creator.isEmpty() || "Bitwig".equals(creator) ? "" : " (" + creator + ")");
+      }
+
+      String formatName() {
+         return switch (format) {
+            case VST2 -> "VST2";
+            case VST3 -> "VST3";
+            case CLAP -> "CLAP";
+            case BITWIG -> "Bitwig";
+            default -> "plug-in";
+         };
+      }
+   }
+
+   private PresetInfo(String track, List<Device> devices, List<String> modulators, int clips, int notes, long size, long modified) {
       this.track = track;
       this.devices = devices;
       this.modulators = modulators;
@@ -101,6 +140,7 @@ final class PresetInfo {
    private static final class Node {
       final int classId;
       String name, creator, presetId;
+      int kind = -1;
       final List<Node> children = new ArrayList<>(4);
 
       Node(int classId) {
@@ -123,15 +163,36 @@ final class PresetInfo {
       Node root = reader.object(reader.i32());
 
       String[] track = {""};
-      List<String> devices = new ArrayList<>();
+      List<Device> devices = new ArrayList<>();
       List<String> modulators = new ArrayList<>();
       int[] counts = new int[2];
-      walk(root, "", false, false, track, devices, modulators, counts);
+      Set<Node> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+      List<Node> later = new ArrayList<>();
+      walk(root, "", 0, false, track, devices, modulators, counts, seen, later);
+      for (int i = 0; i < later.size(); i++) {      // what only a parameter reference holds, at the end
+         walk(later.get(i), "", 0, false, track, devices, modulators, counts, seen, null);
+      }
       return new PresetInfo(track[0], devices, modulators, counts[0], counts[1], size, modified);
    }
 
-   private static void walk(Node node, String container, boolean nested, boolean inModules, String[] track,
-                            List<String> devices, List<String> modulators, int[] counts) {
+   /**
+    * depth: how many devices the node sits inside (a device in an FX Layer's chain is at depth 1).
+    * later: where parameter references go (class 101, an automation lane's). A device slot a lane points at
+    * is written in full inside the lane's reference and named by number in the chain list, so these are
+    * walked after everything else: the chain then lists the device in its place, and what nothing else
+    * holds (a child track's Track Controls modulators, seen in a group preset) is still counted, last.
+    * null: walk them where they are (the second pass).
+    */
+   private static void walk(Node node, String container, int depth, boolean inModules, String[] track,
+                            List<Device> devices, List<String> modulators, int[] counts, Set<Node> seen,
+                            List<Node> later) {
+      if (node.classId == 101 && later != null) {
+         later.add(node);
+         return;
+      }
+      if (!seen.add(node)) {
+         return;
+      }
       if (node.classId == 191) {
          counts[0]++;
       } else if (node.classId == 102) {
@@ -139,26 +200,37 @@ final class PresetInfo {
       } else if (node.classId == 144 && track[0].isEmpty() && node.name != null) {
          track[0] = node.name;
       }
+      int innerDepth = depth;
       if (!inModules && node.name != null && node.creator != null && node.classId != 4729 && node.classId != 42) {
-         String label = node.name + (node.creator.isEmpty() || "Bitwig".equals(node.creator) ? "" : " (" + node.creator + ")");
          if ("MODULATORS".equals(container)) {
-            modulators.add(label);
+            modulators.add(new Device(node.name, node.creator, node.kind, Device.OTHER, depth).label());
          } else {
-            devices.add(nested ? "\u2022 " + label : label);
+            devices.add(new Device(node.name, node.creator, node.kind, format(node), depth));
+            innerDepth = depth + 1;                                     // devices inside this one are nested
          }
       }
       String inner = node.presetId != null ? node.presetId : container;
       boolean innerModules = inModules || "MODULES".equals(inner);      // a Grid's modules are not devices
-      boolean innerNested = nested || (!inner.isEmpty() && !"MODULATORS".equals(inner));
       for (Node child : node.children) {
-         walk(child, inner, innerNested, innerModules, track, devices, modulators, counts);
+         walk(child, inner, innerDepth, innerModules, track, devices, modulators, counts, seen, later);
       }
+   }
+
+   private static int format(Node node) {
+      return switch (node.classId) {
+         case 64 -> Device.BITWIG;
+         case 421 -> Device.VST2;
+         case 1832 -> Device.VST3;
+         case 4114 -> Device.CLAP;
+         default -> "Bitwig".equals(node.creator) ? Device.BITWIG : Device.OTHER;
+      };
    }
 
    /** Reads the object graph, keeping only the few strings the preview uses. */
    private static final class Reader {
       private final byte[] d;
       private int p;
+      private final List<Node> objects = new ArrayList<>(256);
 
       Reader(byte[] data, int start) {
          d = data;
@@ -221,6 +293,7 @@ final class PresetInfo {
             string();                      // a class given by name
          }
          Node node = new Node(classId);
+         objects.add(node);                // numbered in writing order (from 1): a later list may name it
          int next = i32();
          while (next != 0) {
             int fieldId = next;
@@ -247,7 +320,12 @@ final class PresetInfo {
 
       private void value(int tag, int fieldId, Node node) {
          switch (tag) {
-            case 1, 5 -> skip(1);
+            case 1, 5 -> {
+               int b = u8();
+               if (fieldId == 157) {
+                  node.kind = b;              // 0 audio FX, 1 note FX, 2 instrument
+               }
+            }
             case 2 -> skip(2);
             case 3, 6, 11, 12 -> skip(4);
             case 4, 7 -> skip(8);
@@ -276,7 +354,10 @@ final class PresetInfo {
                int next = i32();
                while (next != 3) {
                   if (next == 1 || next == 2) {
-                     i32();
+                     int id = i32();      // 1: an object written earlier, by its number (a device slot the
+                     if (next == 1 && id >= 1 && id <= objects.size()) {   // chain shares with an automation lane)
+                        node.children.add(objects.get(id - 1));
+                     }
                   } else if (next == 5) {
                      relativeRef(node);
                   } else if (next != 0) {
