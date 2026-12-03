@@ -27,9 +27,7 @@ view work in [#4](https://github.com/noctaur-dev/noctweaks/pull/4).
 - **No more "Project folder needed"** when a preset is let go over the browser, the window or the project
   tabs.
 
-  ![Browsing folders in the Tracks view, with the preset overview](images/tp-tracks-view.gif)
-
-  ![Adding a preset to collections from the Tracks view](images/tp-collections.gif)
+  ![Browsing folders in the Tracks view, with the preset overview](images/tp-tracks-view.gif)  ![Adding a preset to collections from the Tracks view](images/tp-collections.gif)
 
 **Built on top of it:**
 
