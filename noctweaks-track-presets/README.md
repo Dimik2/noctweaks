@@ -22,12 +22,12 @@ view work in [#4](https://github.com/noctaur-dev/noctweaks/pull/4).
 - **The preset overview panel.** Select a preset and the file-info pane shows what's in it: the track name,
   its device chain as chips (Bitwig's icons for instrument, audio FX and note FX, plus VST2, VST3 or CLAP for
   plug-ins), modulators, clips, size and date, read straight from the preset file.
-- **Favourites and collections** work for track presets: the star and collection badges in the pane, and
+- **Favorites and collections** work for track presets: the star and collection badges in the pane, and
   Bitwig's collections in the preset's right-click menu.
-- **No more "Project folder needed"** when a preset is let go over the browser, the window or the project
+- **No more "Project folder needed popup"** when a preset is let go over the browser, the window or the project
   tabs.
 
-  ![Browsing folders in the Tracks view, with the preset overview](images/tp-tracks-view.gif)  ![Adding a preset to collections from the Tracks view](images/tp-collections.gif)
+  Folders ![Browsing folders in the Tracks view, with the preset overview](images/tp-tracks-view.gif)  Collections ![Adding a preset to collections from the Tracks view](images/tp-collections.gif)
 
 **Built on top of it:**
 
