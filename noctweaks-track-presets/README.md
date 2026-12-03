@@ -3,11 +3,11 @@
 Part of **NocTweaks** by noctaur. Save whole tracks as presets and add them back into any project.
 **Experimental.**
 
-**[Download the latest release](https://github.com/noctaur-dev/noctweaks/releases/tag/noctweaks-track-presets-0.2.0)** (0.2.0), then add the zip in Patchbay with *Add Mod…*.
+**[Download the latest release](https://github.com/noctaur-dev/noctweaks/releases/tag/noctweaks-track-presets-0.3.0)** (0.3.0), then add the zip in Patchbay with *Add Mod…*.
 
 ▶ [Watch the full showcase](https://github.com/noctaur-dev/noctweaks/blob/main/noctweaks-track-presets/images/tp-showcase.mp4) (1 minute video)
 
-## New in 0.2.0
+## New in 0.3.0
 
 Track presets can now live in **folders**, alongside collections or instead of them, if you'd rather keep
 them out of your Collections. Thanks to [josepi909](https://github.com/josepi909) (Joe) for the Tracks
@@ -89,13 +89,17 @@ view work in [#4](https://github.com/noctaur-dev/noctweaks/pull/4).
 
 - **Hide Tracks Button** / **Show Tracks Button** in the browser's right-click menu.
 
-- **Folders** (new in 0.2.0). *Save Track as Track Preset* opens a submenu: the Track Presets folder, each
+- **Folders** (new in 0.3.0). *Save Track as Track Preset* opens a submenu: the Track Presets folder, each
   folder inside it, and *New Folder…*; *Replace* or *Save as New Variant*, and *With* or *Without FX Sends*, are
   chosen per folder. In the Tracks view the Location column lists every folder of Track Presets, empty ones
-  included, with Bitwig's own counts next to them. A
-  preset's right-click menu has *Move to Folder* (folders inside folders show as "parent › child") and
-  *New Folder…*, a folder row of the Location column has *New Folder…* too, and the track header and arranger
-  menus have *New Track Preset Folder…*. Folders are named with Bitwig's own name prompt.
+  included, with Bitwig's own counts next to them. A preset's right-click menu has *Move to Folder* (folders
+  inside folders show as "parent › child") and *New Folder…*, a folder row of the Location column has *New
+  Folder…* and *Rename Folder…*, and the track header and arranger menus have *New Track Preset Folder…*.
+  Folders are named with Bitwig's own name prompt. Deleting a folder moves its presets up into Track Presets
+  rather than deleting them. The *Add Track Preset* menus have a *Folders* submenu beside *Collections*.
+
+- **Double-click a preset** in the browser to add it at the end of the project (new in 0.3.0), as *Add Track
+  Preset (at the End)* does; Bitwig used to try to open it as a project.
 
 - **Drag a preset onto a folder** in the Location column to move it there; Bitwig's onto-row indicator shows
   where it will go. A preset let go over the browser panel, the window or the project tabs now does nothing
