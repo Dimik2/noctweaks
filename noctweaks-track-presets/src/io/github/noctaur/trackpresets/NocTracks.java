@@ -4,6 +4,7 @@ import bitwig.obf.*;
 import com.bitwig.base.async.oRV;
 import com.bitwig.base.io.gJi;
 import com.bitwig.base.io.z2y;
+import com.bitwig.flt.app.CHR;                       // the app (its main window)
 import com.bitwig.base.io.pYi;                                          // file name checks
 import com.bitwig.flt.document.core.iface.WSA;
 import com.bitwig.flt.document.core.iface.iYN;
@@ -298,8 +299,8 @@ public final class NocTracks {
    }
 
    /**
-    * The presets, as two submenus: Collections (each collection that holds a preset, with those presets) and
-    * All (every preset), then Open Track Presets Folder.
+    * The presets, as submenus: Collections (each collection that holds a preset, with those presets), Folders
+    * (each folder of Track Presets, as nested submenus) and All (every preset), then Open Track Presets Folder.
     */
    private static void addPresetsMenu(dKW insert, java.util.function.Consumer<File> pick) {
       File[] presets = presets();
@@ -335,6 +336,11 @@ public final class NocTracks {
          } catch (Throwable t) {
             TrackPresets.log("Track presets: could not list collections", t);
          }
+         try {
+            addFoldersMenu(insert, presets, pick);
+         } catch (Throwable t) {
+            TrackPresets.log("Track presets: could not list folders", t);
+         }
          dKW all = insert.Hnt("All");
          for (File f : presets) {
             all.cfM(title(f), () -> pick.accept(f));
@@ -342,6 +348,58 @@ public final class NocTracks {
       }
       insert.ELS();
       insert.cfM("Open Track Presets Folder", NocTracks::openFolder);
+   }
+
+   /**
+    * Folders, like Collections: each folder of Track Presets that holds a preset (in it or in a folder inside
+    * it) as a submenu, its own folders first, then its presets by name. Nothing when no preset is in a folder.
+    */
+   private static void addFoldersMenu(dKW insert, File[] presets, java.util.function.Consumer<File> pick) {
+      File root = folder();
+      List<File> nested = new ArrayList<>();
+      for (File f : presets) {
+         File parent = f.getParentFile();
+         if (parent != null && !parent.getAbsoluteFile().equals(root.getAbsoluteFile())) {
+            nested.add(f);
+         }
+      }
+      if (nested.isEmpty()) {
+         return;
+      }
+      dKW folders = insert.Hnt("Folders");
+      addFolderLevel(folders, root, nested, pick, 0);
+   }
+
+   /** One folder's level: a submenu per sub-folder holding presets, then the presets directly in it. */
+   private static void addFolderLevel(dKW menu, File dir, List<File> presets, java.util.function.Consumer<File> pick,
+      int depth) {
+      for (File sub : subfolders(dir)) {
+         if (depth < 6 && holdsAny(sub, presets)) {
+            addFolderLevel(menu.Hnt(sub.getName()), sub, presets, pick, depth + 1);
+         }
+      }
+      if (depth == 0) {
+         return;   // the top level's own presets are in All
+      }
+      File here = dir.getAbsoluteFile();
+      for (File f : presets) {
+         File parent = f.getParentFile();
+         if (parent != null && parent.getAbsoluteFile().equals(here)) {
+            String n = f.getName();
+            menu.cfM(n.substring(0, n.length() - EXT.length()), () -> pick.accept(f));
+         }
+      }
+   }
+
+   /** Whether any of the presets is in this folder or a folder inside it. */
+   private static boolean holdsAny(File dir, List<File> presets) {
+      String path = dir.getAbsolutePath() + File.separator;
+      for (File f : presets) {
+         if (f.getAbsolutePath().startsWith(path)) {
+            return true;
+         }
+      }
+      return false;
    }
 
    /**
@@ -996,6 +1054,10 @@ public final class NocTracks {
       }
       final File parent = dir;
       menu.ELS();
+      if (!dir.equals(folder())) {
+         menu.cfM("Rename Folder\u2026", () -> promptName(menu, "Rename Folder", parent.getName(),
+            name -> renameFolder(parent, name)));
+      }
       menu.cfM("New Folder\u2026", () -> promptName(menu, "New Folder", "", name -> {
          File sub = new File(parent, name);
          if (sub.mkdirs() || sub.isDirectory()) {
@@ -1004,6 +1066,64 @@ public final class NocTracks {
             TrackPresets.log("Track presets: folder " + sub + " could not be created", null);
          }
       }));
+   }
+
+   /**
+    * Before Bitwig deletes files: each folder inside Track Presets (not Track Presets itself) has its presets,
+    * in it or in folders inside it, moved to the Track Presets folder (a name already there gets a number), so
+    * that deleting the folder never deletes a preset.
+    */
+   static void beforeDelete(java.util.Collection<?> files) {
+      if (files == null) {
+         return;
+      }
+      File root = folder();
+      for (Object o : new ArrayList<Object>(files)) {
+         if (!(o instanceof File dir) || !dir.isDirectory() || dir.equals(root) || !within(dir, root)) {
+            continue;
+         }
+         List<File> found = new ArrayList<>();
+         collectPresets(dir, found, 0);
+         int moved = 0;
+         for (File f : found) {
+            File dst = freeName(root, f.getName());
+            try {
+               java.nio.file.Files.move(f.toPath(), dst.toPath());
+               moved++;
+            } catch (Throwable t) {
+               TrackPresets.log("Track presets: could not move \"" + f.getName() + "\" out of " + dir, t);
+            }
+         }
+         TrackPresets.log("Track presets: deleting folder " + dir.getName() + ": " + moved + " preset(s) moved to Track Presets first", null);
+      }
+   }
+
+   /** name.bwproject in dir, or "name 2.bwproject", "name 3.bwproject"... if taken. */
+   private static File freeName(File dir, String fileName) {
+      File f = new File(dir, fileName);
+      String base = fileName.substring(0, fileName.length() - EXT.length());
+      for (int n = 2; f.exists() && n < 1000; n++) {
+         f = new File(dir, base + " " + n + EXT);
+      }
+      return f;
+   }
+
+   /** Renames a folder inside Track Presets; a name already used there leaves it as it is. */
+   static void renameFolder(File dir, String name) {
+      try {
+         File dst = new File(dir.getParentFile(), name);
+         if (dst.equals(dir)) {
+            return;
+         }
+         if (dst.exists() && !dst.getName().equalsIgnoreCase(dir.getName())) {
+            TrackPresets.log("Track presets: not renamed, \"" + name + "\" already exists in " + dir.getParentFile(), null);
+            return;
+         }
+         java.nio.file.Files.move(dir.toPath(), dst.toPath());
+         TrackPresets.log("Track presets: folder " + dir.getName() + " renamed to " + name, null);
+      } catch (Throwable t) {
+         TrackPresets.log("Track presets: could not rename " + dir, t);
+      }
    }
 
    /** Whether a folder is the given root or inside it. */
@@ -1046,9 +1166,11 @@ public final class NocTracks {
                TrackPresets.log("Track presets: " + added + " folder node(s) put back into the shown Location tree: " + summary(presets), null);
             }
          }
-         if (OPEN_PRESETS) {
+         boolean first = SHOWN.add(session);              // the first time this browser shows the Tracks view
+         if (OPEN_PRESETS || first) {
             OPEN_PRESETS = false;
             openPresets((Eg) column, presets);
+            expandColumn(column);
          }
       } finally {
          IN_COLUMN_UPDATE = false;
@@ -1056,6 +1178,29 @@ public final class NocTracks {
    }
 
    private static volatile boolean OPEN_PRESETS;
+   private static final java.util.Set<Jp> SHOWN = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+   /**
+    * Expands the Location column (out of the filter strip into its tree), once the column's update is over.
+    * Done from the column's own update, so the column is built and on screen, which is not yet the case when
+    * the source is chosen the first time.
+    */
+   private static void expandColumn(DC column) {
+      Fq.cfM(() -> {
+         try {
+            boolean before = column.iAj();          // iAj: expanded?
+            if (!before) {
+               column.ejd();                        // expand it, as Bitwig's Focus Location Column does
+            }
+            if (UPDATES_LOGGED < 40) {
+               UPDATES_LOGGED++;
+               TrackPresets.log("Track presets: Location column " + (before ? "already expanded" : "expanded: " + column.iAj()), null);
+            }
+         } catch (Throwable t) {
+            TrackPresets.log("Track presets: expanding the Location column", t);
+         }
+      });
+   }
 
    /**
     * The Tracks view was just chosen: the Location tree opens at Track Presets, its path expanded (the
@@ -1071,6 +1216,12 @@ public final class NocTracks {
          }
          if (column.Nnn() != presets) {
             column.MRY(presets);                       // selected
+         }
+         for (Object o : column.MRY.hbP()) {          // the Collections node expanded too
+            if (o instanceof DZ node && "Collections".equalsIgnoreCase(String.valueOf(node.wGc()))) {
+               expansion.IwV(node);
+               expansion.MRY(node);
+            }
          }
       } catch (Throwable t) {
          TrackPresets.log("Track presets: opening the Location tree at Track Presets", t);
@@ -1376,9 +1527,9 @@ public final class NocTracks {
             return dWb.ELS();
          }
          if (k == 0) {
-            Jp session = info.TMF();
-            EE lib = session != null ? session.Bpn() : EE.UNj();
-            return cEk.cfM(lib, file);              // star + collection badges
+            // the star and collection badges: Bitwig's own COLLECTIONS row already shows them for a track
+            // preset (at the pane's end), so a second one isn't added
+            return dWb.ELS();
          }
          PresetInfo p = PresetInfo.read(file.Grk());
          if (p == null) {
@@ -1457,6 +1608,30 @@ public final class NocTracks {
       } catch (Throwable t) {
          TrackPresets.log("Track presets: leaving the project drill", t);
       }
+   }
+
+   /**
+    * A track preset Bitwig was about to open as a project (a double-click in the browser, Enter, File > Open):
+    * its tracks are added at the end of the project the main window shows. False for any other file, or with
+    * no project to add to (it then opens as Bitwig would open it).
+    */
+   static boolean openAsPreset(File f) {
+      if (f == null || !isPresetFile(f)) {
+         return false;
+      }
+      Object shown = null;
+      try {
+         shown = CHR.Grk().SQN().Dah().mtS();   // the project the main window shows
+      } catch (Throwable ignored) {
+      }
+      if (!(shown instanceof g2L project)) {
+         TrackPresets.log("Track presets: " + f.getName() + " opened, but no project to add it to ("
+            + (shown == null ? "none" : shown.getClass().getName()) + "): opening it as a project", null);
+         return false;
+      }
+      TrackPresets.log("Track presets: adding \"" + f.getName() + "\" at the end (opened from the browser)", null);
+      load(f, null, project);
+      return true;
    }
 
    /** The selected browser results that are track preset files (CH: a file in the library). */
@@ -1561,22 +1736,44 @@ public final class NocTracks {
          }
          OPEN_PRESETS = true;                         // the Location tree opens at Track Presets once built
          leaveProjectDrill(session);                  // a project opened in another view would show instead of the presets
-         Fq.cfM(() -> {
-            try {
-               if (session.Scv() == now) {
-                  now.MRY(session);                 // focus the source's own column (Location)
-                  DC column = now.cfM(session);     // that column
-                  if (column != null && !column.iAj()) {   // iAj: expanded?
-                     column.ejd();                  // expand it: the folder tree
-                  }
-               }
-            } catch (Throwable t) {
-               TrackPresets.log("Could not open the Location column", t);
-            }
-         });
+         openLocation(session, now, 0);
       } catch (Throwable t) {
          TrackPresets.log("source chosen", t);
       }
+   }
+
+   /**
+    * Focuses and expands the Tracks view's Location column. The first time the browser shows the view, the
+    * column may not be built yet when the source is chosen, so it is tried again a few times.
+    */
+   private static void openLocation(Jp session, Wl now, int attempt) {
+      Fq.cfM(() -> {
+         boolean done = false;
+         try {
+            if (session.Scv() != now) {
+               return;   // another view was chosen meanwhile
+            }
+            now.MRY(session);                 // focus the source's own column (Location)
+            DC column = now.cfM(session);     // that column
+            if (column != null) {
+               if (!column.iAj()) {           // iAj: expanded?
+                  column.ejd();               // expand it: the folder tree
+               }
+               done = column.iAj();
+            }
+         } catch (Throwable t) {
+            TrackPresets.log("Could not open the Location column", t);
+            done = true;
+         }
+         if (!done && attempt < 5) {
+            TIMER.schedule(new java.util.TimerTask() {
+               @Override
+               public void run() {
+                  openLocation(session, now, attempt + 1);
+               }
+            }, 150L * (attempt + 1));
+         }
+      });
    }
 
    // ------------------------------------------------------------------ projects: track presets only

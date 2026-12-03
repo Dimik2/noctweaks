@@ -16,6 +16,10 @@ import com.bitwig.flt.document.core.iface.clipboard.FileSystemInsertionPoint;   
 import com.bitwig.flt.document.core.iface.clipboard.application.ApplicationInsertionPoint;     // the window's drop target
 import com.bitwig.flt.document.core.iface.clipboard.document.OpenDocumentInsertionPoint;      // the project tabs' drop target
 import com.bitwig.base.io.z2y;                                          // a library file (path + sub-item)
+import com.bitwig.flt.document.core.master.MUF;                          // how a project is opened
+import com.bitwig.flt.app.TL;                                           // the application (opens documents)
+import com.bitwig.flt.app.Ac;                                           // loading a project file
+import com.bitwig.base.async.oRV;                                       // a completion callback
 
 import java.util.List;
 
@@ -89,7 +93,7 @@ public final class TrackPresetsHooks {
    }
 
    /** A browser session switches to another sidebar button: Tracks opens on its Location column. */
-   @Hook(target = Jp.class, method = "cfM(LWl;Z)V", at = At.BEFORE_RETURN, id = "source-chosen")
+   @Hook(target = Jp.class, method = "cfM(LWl;Z)V", at = At.BEFORE_RETURN, allReturns = true, id = "source-chosen")
    public static void sourceChosen(@This Jp session) {
       NocTracks.sourceChosen(session);
    }
@@ -655,5 +659,45 @@ public final class TrackPresetsHooks {
          TrackPresets.log("Track presets: drop insert", t);
       }
       return project;
+   }
+
+   // ------------------------------------------------------------------ opening a track preset
+
+   /**
+    * Bitwig opening a project file (TL's open-document method, at the call that starts loading it): a double-
+    * click in the browser, Enter, File > Open... A track preset is added at the end of the project the main
+    * window shows instead, as Add Track Preset (at the End) does, rather than opened as a project (which
+    * asked for a project folder and offered to move the file). Any other file opens as before.
+    */
+   @Hook(target = TL.class,
+         method = "cfM(Ljava/lang/String;Lcom/bitwig/flt/document/core/master/MUF;ILjava/util/Set;Lcom/bitwig/base/async/oRV;)V",
+         at = At.REPLACE_CALL, callOwner = Ac.class,
+         call = "cfM(Ljava/io/File;ILcom/bitwig/flt/document/core/master/MUF;Ljava/util/Set;Lcom/bitwig/base/async/oRV;)V",
+         id = "open-track-preset")
+   public static void openTrackPreset(java.io.File file, int flags, MUF how, java.util.Set options, oRV done) {
+      try {
+         if (NocTracks.openAsPreset(file)) {
+            return;
+         }
+      } catch (Throwable t) {
+         TrackPresets.log("Track presets: opening " + file, t);
+      }
+      Ac.cfM(file, flags, how, options, done);
+   }
+
+   // ------------------------------------------------------------------ deleting a folder keeps its presets
+
+   /**
+    * Bitwig deleting files from the browser, after the user confirmed (cBP's delete task). A folder inside
+    * Track Presets gives up its presets first: they move to the Track Presets folder, so deleting a folder only
+    * removes the folder. Preset files themselves, when selected and deleted, are deleted as before.
+    */
+   @Hook(target = cBP.class, method = "cfM(Ljava/util/Set;)V", at = At.ENTRY, id = "delete-folder-keeps-presets")
+   public static void beforeDelete(@Arg(0) java.util.Set files) {
+      try {
+         NocTracks.beforeDelete(files);
+      } catch (Throwable t) {
+         TrackPresets.log("Track presets: before deleting", t);
+      }
    }
 }
