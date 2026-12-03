@@ -76,7 +76,7 @@ fans, and meant only as a fun resource for the Bitwig community.
 ## AI Disclosure
 
 Most of the recent Bitwig modification scene is done with LLM assistance. I believe in being open about AI use for those that choose to abstain from engaging with it. While I believe it is a useful tool when applied correctly, I understand others wishes to avoid it.
-Much of these mods are made using iterative processing with Claude and other LLMs. While I have menial coding and IT experience from 6 years in tech field, I'm hardly a professional hardware cracker / modder / programmer. I am doing this only as a fun side project.
+Much of these mods are made using iterative processing with Claude and other LLMs. While I have menial coding experience from 6 years in IT related tech fields, I'm hardly what I would personally consider a professional hardware cracker / modder / programmer. I am doing this only as a fun side project with the goal to add stuff to Bitwig that I personally have always wanted.
 
 
 ## Support
