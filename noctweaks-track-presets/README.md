@@ -3,9 +3,50 @@
 Part of **NocTweaks** by noctaur. Save whole tracks as presets and add them back into any project.
 **Experimental.**
 
-**[Download the latest release](https://github.com/noctaur-dev/noctweaks/releases/tag/noctweaks-track-presets-0.2.0-dev.11)** (0.2.0-dev.11), then add the zip in Patchbay with *Add Mod…*.
+**[Download the latest release](https://github.com/noctaur-dev/noctweaks/releases/tag/noctweaks-track-presets-0.2.0)** (0.2.0), then add the zip in Patchbay with *Add Mod…*.
 
 ▶ [Watch the full showcase](https://github.com/noctaur-dev/noctweaks/blob/main/noctweaks-track-presets/images/tp-showcase.mp4) (1 minute video)
+
+## New in 0.2.0
+
+Track presets can now live in **folders**, alongside collections or instead of them, if you'd rather keep
+them out of your Collections. Thanks to [josepi909](https://github.com/josepi909) (Joe) for the Tracks
+view work in [#4](https://github.com/noctaur-dev/noctweaks/pull/4).
+
+**From Joe's pull request:**
+
+- **Folders in the Tracks view.** The Location column lists every folder of Track Presets, empty ones
+  included. Make folders with *New Folder…* (on a preset, on a folder row, or *New Track Preset Folder…* in
+  the track and arranger menus), save straight into one, and move presets with *Move to Folder* or by
+  dragging a preset onto a folder.
+- **The preset overview panel.** Select a preset and the file-info pane shows what's in it: the track name,
+  its device chain as chips (Bitwig's icons for instrument, audio FX and note FX, plus VST2, VST3 or CLAP for
+  plug-ins), modulators, clips, size and date, read straight from the preset file.
+- **Favourites and collections** work for track presets: the star and collection badges in the pane, and
+  Bitwig's collections in the preset's right-click menu.
+- **No more "Project folder needed"** when a preset is let go over the browser, the window or the project
+  tabs.
+
+  ![Browsing folders in the Tracks view, with the preset overview](images/tp-tracks-view.gif)
+
+  ![Adding a preset to collections from the Tracks view](images/tp-collections.gif)
+
+**Built on top of it:**
+
+- **Add from a folder.** *Add Track Preset Below…* and *Add Track Preset (at the End)* have a **Folders**
+  submenu beside **Collections**: each folder as a submenu, nested folders nested, with its presets.
+
+  ![The Folders submenu of Add Track Preset Below…](images/tp-folders-menu.gif)
+
+- **Double-click to add.** Double-click a preset in the browser and it's added at the end of the project,
+  like *Add Track Preset (at the End)*. Bitwig used to try to open it as a project and stop with a project
+  error. A single click still only selects it.
+
+  ![Double-clicking track presets to add them](images/tp-double-click.gif)
+
+- **Deleting a folder keeps its presets.** They move up into the Track Presets folder first (a name already
+  there gets a number), so you can reorganise freely. Only presets you select and delete are deleted.
+- **Rename Folder…** on a folder's right-click menu in the Location column.
 
 ## What it adds
 
@@ -24,7 +65,7 @@ Part of **NocTweaks** by noctaur. Save whole tracks as presets and add them back
 
   ![Replacing a track preset or saving a new variant](images/tp-replace-variant.gif)
 
-- **FX sends, if you want them** (new in 0.2.0-dev.11). When the track sends to FX tracks (a reverb or delay
+- **FX sends, if you want them** (new in 0.2.0). When the track sends to FX tracks (a reverb or delay
   return, say), saving offers *With FX Sends* or *Without FX Sends*, for *Replace* and *Save as New Variant*
   too; the menu shows how many FX tracks come along. With them, the FX tracks go in the preset too, with the
   send levels, and FX tracks those send on to are followed as well. Adding the preset, from the menus or by
@@ -50,10 +91,10 @@ Part of **NocTweaks** by noctaur. Save whole tracks as presets and add them back
 
 - **Hide Tracks Button** / **Show Tracks Button** in the browser's right-click menu.
 
-- **Folders** (new in 0.2.0-dev.12). *Save Track as Track Preset* opens a submenu: the Track Presets folder, each
+- **Folders** (new in 0.2.0). *Save Track as Track Preset* opens a submenu: the Track Presets folder, each
   folder inside it, and *New Folder…*; *Replace* or *Save as New Variant*, and *With* or *Without FX Sends*, are
   chosen per folder. In the Tracks view the Location column lists every folder of Track Presets, empty ones
-  included, with Bitwig's own counts next to them, and choosing the view opens the tree at Track Presets. A
+  included, with Bitwig's own counts next to them. A
   preset's right-click menu has *Move to Folder* (folders inside folders show as "parent › child") and
   *New Folder…*, a folder row of the Location column has *New Folder…* too, and the track header and arranger
   menus have *New Track Preset Folder…*. Folders are named with Bitwig's own name prompt.
@@ -70,16 +111,18 @@ Part of **NocTweaks** by noctaur. Save whole tracks as presets and add them back
   and notes it holds, size and date, read from the `.bwproject` file itself. The device chain is a stack of
   chips in chain order, one per device, nested devices indented: each shows Bitwig's browser icon for the kind
   (instrument, audio FX, note FX), the name and, for a plug-in, its format's icon (VST2, VST3, CLAP), and is
-  tinted by kind with the theme's own colours. A preset row has no "show contents" arrow in the Tracks view (the Projects in Browser
-  mod's drill-in has no way back there); the pane is where to look.
+  tinted by kind with the theme's own colours. A preset row has no "show contents" arrow in the Tracks view (the
+  Projects in Browser mod's drill-in has no way back there); the pane is where to look.
 
 ## Notes
+
+- Needs Patchbay **0.36.0-dev.17** or newer (some of its hooks use a loader feature added there).
 
 - Presets are saved in your Bitwig library, in `My Library/Track Presets/`, one `.bwproject` file each, in the
   folders you make there, so you can back them up or share them.
 - With [Browser: Collections and Icons](../noctweaks-browser-improvements) installed, the Tracks button's icon
   can be changed from the browser's *Sidebar Buttons* menu. Each mod works without the other.
 - Built against Bitwig 6.1.4, Patchbay's reference version, so Patchbay can run it on every Bitwig version it
-  supports (6.0 to 6.1.7) on Windows, macOS and Linux. So far it has only been tested on Windows with 6.1.7. The folders, favourites, preview and drag-and-drop (0.2.0-dev.12) and the device-chain
-  chips (0.2.0-dev.15) were made and tested on macOS with 6.1.7, not yet on Windows.
+  supports (6.0 to 6.1.7) on Windows, macOS and Linux. So far it has been tested on Windows and macOS with 6.1.7.
+- The first time you open the Tracks view, click *Location* to show the folder tree; after that it stays open.
 - Not affiliated with Bitwig: an unofficial community project, not made, endorsed or supported by Bitwig GmbH.
