@@ -62,21 +62,21 @@ workspace's `Mods/` folder and run `python3 BML/tools/build_mod.py <mod id>`; se
 [building docs](https://github.com/shaboogen-dev/Patchbay/blob/main/docs/sdk/building.md).
 
 
-## Licence
+## License
 
 [MIT](LICENSE). The Browser mod includes [Lucide](https://lucide.dev) icons (ISC). The Video mod's release zip
 includes [ffmpeg](https://ffmpeg.org) (GPL), unchanged (older releases: ffmpeg or [mpv](https://mpv.io), GPL 2 or
-later); the licences are in the zips and the source code is attached to each Video release.
+later); the licenses are in the zips and the source code is attached to each Video release.
 
-The MIT licence covers NocTweaks' own code and files only. Bitwig Studio's source code is proprietary and
+The MIT license covers NocTweaks' own code and files only. Bitwig Studio's source code is proprietary and
 belongs to Bitwig GmbH: none of it is included here, and nothing here grants any rights to it. These mods and
 other community additions aren't affiliated with or part of the real product; they're unofficial, made by
 fans, and meant only as a fun resource for the Bitwig community.
 
 ## AI Disclosure
 
-Most of the recent Bitwig modification scene is done with LLM assistance. I believe in being open about AI use for those that choose to abstain from engaging with it. 
-I spent about a week getting these mods working with Claude, but it would not have been possible without the LLM help. 
+Most of the recent Bitwig modification scene is done with LLM assistance. I believe in being open about AI use for those that choose to abstain from engaging with it. While I believe it is a useful tool when applied correctly, I understand others wishes to avoid it.
+Much of these mods are made using iterative processing with Claude and other LLMs. While I have menial coding and IT experience from 6 years in tech field, I'm hardly a professional hardware cracker / modder / programmer. I am doing this only as a fun side project.
 
 
 ## Support
